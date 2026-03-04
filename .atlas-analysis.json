@@ -1,0 +1,171 @@
+{
+  "projectType": "saas",
+  "projectName": "Faculty Bot",
+  "projectDescription": "Discord bot for university and school faculty management with student verification, XP tracking, and automated announcements.",
+  "theme": "aspen",
+  "primaryColor": "#624c3e",
+  "lightColor": "#c1ac9b",
+  "darkColor": "#040404",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/environment",
+              "configuration/config-file",
+              "configuration/channels-and-roles",
+              "configuration/meal-plan",
+              "configuration/rss-feeds"
+            ]
+          },
+          {
+            "group": "Features",
+            "pages": [
+              "features/verification",
+              "features/xp-system",
+              "features/moderation",
+              "features/administration",
+              "features/automation"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/docker",
+              "deployment/manual",
+              "deployment/database"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Commands",
+        "groups": [
+          {
+            "group": "User Commands",
+            "pages": [
+              "commands/user/verify",
+              "commands/user/xp",
+              "commands/user/leaderboard"
+            ]
+          },
+          {
+            "group": "Administration",
+            "pages": [
+              "commands/admin/getmail",
+              "commands/admin/set-xp",
+              "commands/admin/reverify",
+              "commands/admin/force-post-mensaplan",
+              "commands/admin/rule-command",
+              "commands/admin/run-command"
+            ]
+          },
+          {
+            "group": "Moderation",
+            "pages": [
+              "commands/moderation/pin",
+              "commands/moderation/delete-message",
+              "commands/moderation/promote-user",
+              "commands/moderation/demote-user"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Web Interface",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "web/introduction",
+              "web/authentication"
+            ]
+          },
+          {
+            "group": "Pages",
+            "pages": [
+              "web/verify-page",
+              "web/admin-dashboard",
+              "web/user-management"
+            ]
+          },
+          {
+            "group": "API",
+            "pages": [
+              "web/api/send-mail",
+              "web/api/check-code",
+              "web/api/discord-auth"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Development",
+        "groups": [
+          {
+            "group": "Contributing",
+            "pages": [
+              "development/setup",
+              "development/architecture",
+              "development/database-schema"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "development/adding-commands",
+              "development/event-handlers",
+              "development/i18n"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Student email verification system with automated code delivery",
+    "XP and leveling system for user engagement",
+    "Automated meal plan posting with PDF to image conversion",
+    "RSS feed monitoring and announcement posting",
+    "Role-based moderation and administration commands",
+    "Web dashboard with authentication and user management",
+    "Multi-language support (English, German, Japanese)",
+    "Temporary voice channel creation",
+    "Ad posting with automatic deletion",
+    "InfluxDB metrics tracking"
+  ],
+  "publicApiSurface": [
+    "/verify init <email> - Request verification code",
+    "/verify code <code> - Submit verification code",
+    "/xp - Display current XP and level",
+    "/leaderboard - Show top 10 users by XP",
+    "/help [command] - Display help information",
+    "/getmail <user> - Get verified email for user (admin)",
+    "/set_xp <user> <amount> - Set user XP (admin)",
+    "/reverify <user> - Reset user verification (admin)",
+    "/force_post_mensaplan - Manually post meal plan (admin)",
+    "/rule_command - Update server rules (admin)",
+    "/pin <message> - Pin message (mod)",
+    "/delete_message <message> - Delete message (mod)",
+    "/promote_user <user> - Promote user role (mod)",
+    "/demote_user <user> - Demote user role (mod)",
+    "GET / - Home page",
+    "GET /verify - Verification page",
+    "GET /admin - Admin dashboard",
+    "GET /login - Login page",
+    "POST /api/send_mail - Send verification email",
+    "POST /api/check_code - Verify code",
+    "GET /api/discord_auth - Discord OAuth callback"
+  ]
+}
