@@ -74,7 +74,8 @@
             "pages": [
               "commands/user/verify",
               "commands/user/xp",
-              "commands/user/leaderboard"
+              "commands/user/leaderboard",
+              "commands/user/help"
             ]
           },
           {
@@ -85,7 +86,8 @@
               "commands/admin/reverify",
               "commands/admin/force-post-mensaplan",
               "commands/admin/rule-command",
-              "commands/admin/run-command"
+              "commands/admin/run-command",
+              "commands/admin/register"
             ]
           },
           {
