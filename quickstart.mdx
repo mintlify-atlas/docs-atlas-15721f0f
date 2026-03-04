@@ -1,80 +1,518 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: 'Quickstart'
+description: 'Get Faculty Bot up and running in minutes'
 ---
 
-## Get started in three steps
+This guide will help you deploy Faculty Bot from zero to a working Discord bot using Docker. You'll have a fully functional bot managing your university Discord server in under 15 minutes.
 
-Get your documentation site running locally and make your first customization.
+## Prerequisites
 
-### Step 1: Set up your local environment
+Before you begin, ensure you have:
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+- [Docker](https://docs.docker.com/get-docker/) and Docker Compose installed
+- A Discord account with server administrator permissions
+- A PostgreSQL 13 database (or use the Docker Compose setup below)
+- An SMTP email server for student verification (e.g., Gmail, institutional email)
+- A student email domain for verification (e.g., `@stud.hs-kempten.de`)
 
-### Step 2: Deploy your changes
+<Info>
+  Faculty Bot is written in Rust and uses the Poise framework for Discord interactions. It features student verification, XP/leveling systems, RSS feeds, meal plan posting, and more.
+</Info>
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+## Step 1: Create a Discord Application
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+<Steps>
+  <Step title="Create the Application">
+    1. Go to the [Discord Developer Portal](https://discord.com/developers/applications)
+    2. Click **New Application**
+    3. Name it "Faculty Bot" (or your preferred name)
+    4. Click **Create**
+  </Step>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+  <Step title="Create a Bot User">
+    1. Navigate to the **Bot** section in the left sidebar
+    2. Click **Add Bot** and confirm
+    3. Under the **Token** section, click **Reset Token** and copy it
+    4. Save this token securely - you'll need it for the `.env` file
+  </Step>
 
-### Step 3: Go live
+  <Step title="Configure Bot Permissions">
+    Enable these **Privileged Gateway Intents**:
+    - Server Members Intent
+    - Message Content Intent
+    - Presence Intent
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    <Warning>
+      These intents are required for Faculty Bot to function properly. Without them, the bot won't be able to verify users or track XP.
+    </Warning>
+  </Step>
 
-## Next steps
+  <Step title="Invite the Bot to Your Server">
+    1. Go to the **OAuth2** → **URL Generator** section
+    2. Select these scopes:
+       - `bot`
+       - `applications.commands`
+    3. Select these bot permissions:
+       - Manage Roles
+       - Manage Channels
+       - Send Messages
+       - Manage Messages
+       - Embed Links
+       - Attach Files
+       - Read Message History
+       - Add Reactions
+       - Use Slash Commands
+    4. Copy the generated URL and open it in your browser
+    5. Select your server and authorize the bot
+  </Step>
+</Steps>
 
-Now that you have your docs running, explore these key features:
+## Step 2: Set Up Your Discord Server
+
+Faculty Bot requires specific channels and roles to function. Create these in your Discord server:
+
+### Required Roles
 
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="staffrole" icon="shield">
+    Management role for bot administration. Members with this role can edit bot settings via commands.
+  </Card>
+  <Card title="verified" icon="check">
+    Assigned to users after email verification. Use this to control channel access.
+  </Card>
+  <Card title="semestermodrole" icon="user-graduate">
+    Semester moderator role for student representatives.
+  </Card>
+  <Card title="mealplannotify" icon="bell">
+    Receives notifications when new meal plans are posted.
+  </Card>
 </CardGroup>
 
+### Required Channels
+
+Create these channels and note their IDs (Right-click → Copy ID):
+
+- **#logs** - Bot activity logs (staff only)
+- **#news** - Bot announcements
+- **#xp** - Level-up notifications
+- **#rules** - Server rules
+- **#ads** - External ads (auto-deleted after timeout)
+- **#mealplan** - Meal plan updates
+- **🔊 New VoiceChannel** - Voice channel for dynamic channel creation
+
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  Enable Developer Mode in Discord (Settings → Advanced → Developer Mode) to copy channel and role IDs.
 </Note>
+
+## Step 3: Configure Environment Variables
+
+Create a `.env` file in your project directory:
+
+```bash .env
+DISCORD_TOKEN=your_bot_token_here
+
+# PostgreSQL connection string
+DATABASE_URL=postgres://faculty_manager:averysecurepasswordyes@database:5432/faculty_manager
+
+# Command prefix (if using prefix commands)
+PREFIX=>
+
+# Email configuration for student verification
+SEND_FROM_ADDRESS=noreply@youruniversity.edu
+MAIL_USERNAME=your_smtp_username
+MAIL_PASSWORD=your_smtp_password
+SMTP_SERVER=smtp.gmail.com
+SMTP_PORT=587
+
+# PostgreSQL credentials (for Docker)
+POSTGRES_USER=faculty_manager
+POSTGRES_PASSWORD=averysecurepasswordyes
+POSTGRES_DB=faculty_manager
+
+# Logging level (optional but recommended)
+RUST_LOG="info,sqlx=error,sqlx::query=error,sqlx::query_as=error"
+
+# InfluxDB (optional - for metrics)
+INFLUX_TOKEN=your_influx_token_here
+```
+
+<Warning>
+  Never commit your `.env` file to version control. Add it to `.gitignore` to keep your credentials safe.
+</Warning>
+
+### Email Configuration
+
+<Tabs>
+  <Tab title="Gmail">
+    For Gmail SMTP:
+    ```bash
+    SMTP_SERVER=smtp.gmail.com
+    SMTP_PORT=587
+    MAIL_USERNAME=your-email@gmail.com
+    MAIL_PASSWORD=your-app-password
+    ```
+    
+    You'll need to create an [App Password](https://myaccount.google.com/apppasswords) instead of using your regular password.
+  </Tab>
+  
+  <Tab title="Institutional Email">
+    Contact your university's IT department for SMTP settings:
+    ```bash
+    SMTP_SERVER=smtp.youruniversity.edu
+    SMTP_PORT=587
+    MAIL_USERNAME=bot@youruniversity.edu
+    MAIL_PASSWORD=your-password
+    ```
+  </Tab>
+</Tabs>
+
+## Step 4: Configure Bot Settings
+
+Create a `config.json` file with your Discord IDs and settings:
+
+```json config.json
+{
+  "prefix": ">",
+  "channels": {
+    "xp": "YOUR_XP_CHANNEL_ID",
+    "rules": "YOUR_RULES_CHANNEL_ID",
+    "news": "YOUR_NEWS_CHANNEL_ID",
+    "logs": "YOUR_LOGS_CHANNEL_ID",
+    "ads": "YOUR_ADS_CHANNEL_ID",
+    "createChannel": "🔊 New VoiceChannel",
+    "mealplan": "YOUR_MEALPLAN_CHANNEL_ID"
+  },
+  "colors": {
+    "blue": "#4200ff",
+    "lightblue": "#FFFFF",
+    "green": "#28823d",
+    "red": "#cf0a0a"
+  },
+  "roles": {
+    "staffrole": "YOUR_STAFF_ROLE_ID",
+    "semestermodrole": "YOUR_SEMESTER_MOD_ROLE_ID",
+    "verified": "YOUR_VERIFIED_ROLE_ID",
+    "mealplannotify": "YOUR_MEALPLAN_NOTIFY_ROLE_ID"
+  },
+  "general": {
+    "adstimeout": 2147483647,
+    "charsForLevel": 25,
+    "xpScalingFactor": 0.5
+  },
+  "mealplan": {
+    "postMealplan": true,
+    "url": "http://www.max-manager.de/daten-extern/augsburg/pdf/wochenplaene/hs-kempten/aktuell.pdf",
+    "check": 30,
+    "postOnDay": "Monday",
+    "postAtHour": "09:00:00",
+    "imgsettings": {
+      "density": 400,
+      "quality": 100,
+      "flatten": false,
+      "width": 768,
+      "height": 512
+    }
+  },
+  "rssSettings": {
+    "postRss": false,
+    "rssFeedData": {},
+    "rssCheckIntervalHours": 1,
+    "rssCheckAfterTimeHours": 8
+  },
+  "podcastSettings": {
+    "postPodcast": false,
+    "podcastCheckInterval": 1,
+    "podcastUrl": "",
+    "podcastChannel": ""
+  }
+}
+```
+
+<Accordion title="Configuration Options Explained">
+  - **prefix**: Command prefix for text commands (e.g., `>help`)
+  - **charsForLevel**: Number of characters needed to gain 1 XP (default: 25)
+  - **xpScalingFactor**: XP scaling multiplier for leveling (default: 0.5)
+  - **adstimeout**: Time in milliseconds before ads are deleted (default: max int for no deletion)
+  - **postMealplan**: Enable/disable automatic meal plan posting
+  - **mealplan.check**: Minutes between meal plan update checks
+  - **mealplan.postOnDay**: Day of week to post meal plans (Monday-Sunday)
+  - **mealplan.postAtHour**: Time to post meal plans (format: HH:MM:SS)
+</Accordion>
+
+## Step 5: Deploy with Docker Compose
+
+Create a `docker-compose.yml` file:
+
+```yaml docker-compose.yml
+version: "3"
+services:
+  bot:
+    container_name: faculty_manager
+    image: ghcr.io/rndrmu/facultymanager:latest
+    volumes:
+      - './config.json:/config.json:ro'
+      - './images:/images'
+      - './migrations:/migrations'
+    env_file:
+      - .env
+    depends_on:
+      - database
+    networks:
+      - bot
+    restart: unless-stopped
+
+  database:
+    container_name: faculty_manager_db
+    image: postgres:13
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - ./migrations/faculty_manager.sql:/docker-entrypoint-initdb.d/init.sql
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - bot
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+networks:
+  bot: {}
+```
+
+<Note>
+  You'll need the `migrations/faculty_manager.sql` file from the [repository](https://github.com/rndrmu/FacultyManager). Download it or clone the repo to get the database schema.
+</Note>
+
+## Step 6: Download Database Schema
+
+Download the database initialization script:
+
+```bash
+mkdir -p migrations
+curl -o migrations/faculty_manager.sql https://raw.githubusercontent.com/rndrmu/FacultyManager/main/migrations/faculty_manager.sql
+```
+
+Or create the file manually with this schema:
+
+```sql migrations/faculty_manager.sql
+CREATE TABLE IF NOT EXISTS verified_users (
+    user_id BIGINT PRIMARY KEY NOT NULL,
+    user_email TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_xp (
+    user_id BIGINT PRIMARY KEY NOT NULL,
+    user_xp FLOAT8 NOT NULL DEFAULT 0.0,
+    user_level INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS voice_channels (
+    channel_id BIGINT PRIMARY KEY NOT NULL,
+    owner_id BIGINT NOT NULL,
+    deletion_marker BOOL NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS mensaplan (
+    date TEXT PRIMARY KEY NOT NULL,
+    posted BOOL NOT NULL DEFAULT FALSE,
+    plan_hash TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS ads (
+    message_id BIGINT PRIMARY KEY NOT NULL,
+    posted_at TIME DEFAULT CURRENT_TIME
+);
+
+CREATE TABLE IF NOT EXISTS rules (
+    rule_number INTEGER PRIMARY KEY NOT NULL UNIQUE,
+    rule_text TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS semestermods (
+    user_id BIGINT PRIMARY KEY NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS posted_rss (
+    message_id BIGINT PRIMARY KEY NOT NULL,
+    rss_title TEXT NOT NULL,
+    channel_id BIGINT NOT NULL
+);
+```
+
+## Step 7: Launch Faculty Bot
+
+Start the bot with Docker Compose:
+
+```bash
+docker compose up -d
+```
+
+Check the logs to ensure everything started correctly:
+
+```bash
+docker compose logs -f bot
+```
+
+You should see output like:
+
+```
+Loaded .env file
+Starting up
+Mealplan will be posted on Monday at 09:00:00
+Starting email task
+Successfully registered Application Commands globally
+```
+
+<Check>
+  Your bot should now be online in your Discord server! Check the bot's status in your member list.
+</Check>
+
+## Step 8: Test the Bot
+
+Run the register command in Discord to ensure slash commands are working:
+
+```
+>register
+```
+
+<Info>
+  The `>register` command requires the **Manage Server** permission and registers all slash commands for your server.
+</Info>
+
+Try these commands to verify functionality:
+
+<CodeGroup>
+```bash Verify a Student
+/verify init email:student@stud.hs-kempten.de
+```
+
+```bash Check XP
+/xp
+```
+
+```bash View Leaderboard
+/leaderboard
+```
+
+```bash Help Command (Prefix)
+>help
+```
+</CodeGroup>
+
+## Verification Workflow
+
+Here's how student verification works:
+
+<Steps>
+  <Step title="Student Initiates Verification">
+    User runs: `/verify init email:their-email@stud.hs-kempten.de`
+  </Step>
+
+  <Step title="Bot Sends Verification Email">
+    The bot sends a verification code to the student's email address using your SMTP server.
+  </Step>
+
+  <Step title="Student Enters Code">
+    User runs: `/verify code:123456`
+    
+    The bot checks the code and assigns the `verified` role if correct.
+  </Step>
+
+  <Step title="Access Granted">
+    The student can now access channels restricted to the `verified` role.
+  </Step>
+</Steps>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Bot is offline">
+    Check the container logs:
+    ```bash
+    docker compose logs bot
+    ```
+    
+    Common issues:
+    - Invalid Discord token
+    - Database connection failed
+    - Missing environment variables
+  </Accordion>
+
+  <Accordion title="Email verification not working">
+    Verify your SMTP settings:
+    ```bash
+    docker compose logs bot | grep -i email
+    ```
+    
+    Check:
+    - SMTP credentials are correct
+    - SMTP_PORT is correct (usually 587 for TLS)
+    - Firewall isn't blocking outbound SMTP
+    - Using app passwords for Gmail
+  </Accordion>
+
+  <Accordion title="Slash commands not appearing">
+    1. Ensure the bot has `applications.commands` scope
+    2. Run `>register` with Manage Server permission
+    3. Wait up to 1 hour for Discord to propagate commands globally
+    4. Try kicking and re-inviting the bot with the correct scopes
+  </Accordion>
+
+  <Accordion title="Database connection errors">
+    Check that the database container is running:
+    ```bash
+    docker compose ps
+    ```
+    
+    Verify DATABASE_URL in `.env` matches your Docker service name:
+    ```
+    DATABASE_URL=postgres://faculty_manager:password@database:5432/faculty_manager
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Configure Features" icon="gear" href="/configuration">
+    Set up meal plans, RSS feeds, and advanced features
+  </Card>
+  <Card title="Commands Reference" icon="terminal" href="/commands/user/verify">
+    View all available bot commands
+  </Card>
+  <Card title="Administration" icon="shield" href="/commands/admin/getmail">
+    Learn about staff and moderation commands
+  </Card>
+  <Card title="Development" icon="code" href="/development">
+    Contribute to Faculty Bot or build from source
+  </Card>
+</CardGroup>
+
+## Managing the Bot
+
+Useful Docker Compose commands:
+
+```bash
+# Stop the bot
+docker compose down
+
+# Restart the bot
+docker compose restart bot
+
+# View logs
+docker compose logs -f bot
+
+# Update to latest version
+docker compose pull
+docker compose up -d
+
+# Remove everything (including database)
+docker compose down -v
+```
+
+<Warning>
+  The `-v` flag in `docker compose down -v` will delete all database data. Only use this if you want to start fresh.
+</Warning>

@@ -1,0 +1,138 @@
+---
+title: Environment Variables
+description: Configure environment variables for Faculty Bot
+---
+
+Faculty Bot requires several environment variables to be configured in a `.env` file at the root of your project.
+
+## Required Variables
+
+<ParamField path="DISCORD_TOKEN" type="string" required>
+  Your Discord bot token. Get this from the [Discord Developer Portal](https://discord.com/developers/applications).
+  
+  ```bash
+  DISCORD_TOKEN=your_bot_token_here
+  ```
+</ParamField>
+
+<ParamField path="DATABASE_URL" type="string" required>
+  PostgreSQL database connection string. Format: `postgres://username:password@host/database`
+  
+  ```bash
+  DATABASE_URL=postgres://faculty_manager:averysecurepasswordyes@localhost/faculty_manager
+  ```
+  
+  <Note>
+    Make sure PostgreSQL is installed and running before starting the bot.
+  </Note>
+</ParamField>
+
+<ParamField path="PREFIX" type="string" required>
+  The command prefix for the bot. This is also configured in `config.json`.
+  
+  ```bash
+  PREFIX=>
+  ```
+</ParamField>
+
+## Email Configuration
+
+<Warning>
+  Email configuration is required for the student verification system to work.
+</Warning>
+
+<ParamField path="SEND_FROM_ADDRESS" type="string" required>
+  The email address that verification emails will be sent from.
+  
+  ```bash
+  SEND_FROM_ADDRESS=facultybot@yourdomain.com
+  ```
+</ParamField>
+
+<ParamField path="MAIL_USERNAME" type="string" required>
+  SMTP authentication username (usually your email address).
+  
+  ```bash
+  MAIL_USERNAME=facultybot@yourdomain.com
+  ```
+</ParamField>
+
+<ParamField path="MAIL_PASSWORD" type="string" required>
+  SMTP authentication password.
+  
+  ```bash
+  MAIL_PASSWORD=your_smtp_password
+  ```
+  
+  <Warning>
+    Keep this secure! Never commit your `.env` file to version control.
+  </Warning>
+</ParamField>
+
+<ParamField path="SMTP_SERVER" type="string" required>
+  SMTP server hostname.
+  
+  ```bash
+  SMTP_SERVER=smtp.gmail.com
+  ```
+</ParamField>
+
+<ParamField path="SMTP_PORT" type="number" required>
+  SMTP server port (typically 587 for TLS or 465 for SSL).
+  
+  ```bash
+  SMTP_PORT=587
+  ```
+</ParamField>
+
+## Optional Configuration
+
+<ParamField path="RUST_LOG" type="string">
+  Configure logging levels for the bot. Recommended for debugging and monitoring.
+  
+  ```bash
+  RUST_LOG="info,sqlx=error,sqlx::query=error,sqlx::query_as=error"
+  ```
+  
+  Available log levels:
+  - `error` - Only errors
+  - `warn` - Warnings and errors
+  - `info` - General information (recommended)
+  - `debug` - Detailed debugging information
+  - `trace` - Very verbose tracing
+</ParamField>
+
+<ParamField path="INFLUX_TOKEN" type="string">
+  InfluxDB authentication token for logging bot metrics (latency, etc.).
+  
+  ```bash
+  INFLUX_TOKEN=your_influx_token
+  ```
+  
+  <Note>
+    This is used for monitoring bot performance. The bot will still work without it.
+  </Note>
+</ParamField>
+
+## Example .env File
+
+```bash .env
+DISCORD_TOKEN=MTIzNDU2Nzg5MDEyMzQ1Njc4OQ.GhJkLm.NoPqRsTuVwXyZaBcDeFgHiJkLmNoPqRsTuVwXyZ
+
+DATABASE_URL=postgres://faculty_manager:averysecurepasswordyes@localhost/faculty_manager
+
+PREFIX=>
+
+SEND_FROM_ADDRESS=facultybot@university.edu
+MAIL_USERNAME=facultybot@university.edu
+MAIL_PASSWORD=your_secure_password_here
+SMTP_SERVER=smtp.gmail.com
+SMTP_PORT=587
+
+# Optional but recommended for logs
+RUST_LOG="info,sqlx=error,sqlx::query=error,sqlx::query_as=error"
+```
+
+<Warning>
+  Never share your `.env` file or commit it to Git! Add `.env` to your `.gitignore` file.
+</Warning>

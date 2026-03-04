@@ -1,0 +1,307 @@
+---
+title: Moderation Tools
+description: Context menu commands for message management and user permissions
+icon: gavel
+---
+
+## Overview
+
+Faculty Bot provides moderation tools through Discord's context menu system, allowing moderators to quickly manage messages and users without typing commands. All moderation actions are restricted to users with appropriate permissions.
+
+## Permission System
+
+The bot implements a dual permission system:
+
+```rust
+async fn has_mod_or_semestermod(ctx: Context<'_>) -> Result<bool, Error> {
+    let db = &ctx.data().db;
+    let member = ctx.author_member().await.unwrap();
+
+    // Check if user is in semestermods table
+    let has_perms = sqlx::query("SELECT user_id FROM semestermods WHERE user_id = $1")
+        .bind(member.user.id.0 as i64)
+        .fetch_optional(db)
+        .await?
+        .is_some();
+
+    if has_perms {
+        Ok(true)
+    } else if member
+        .permissions(ctx)?
+        .contains(Permissions::MANAGE_MESSAGES)
+    {
+        return Ok(true);
+    } else {
+        return Ok(false);
+    }
+}
+```
+
+**Reference:** `src/commands/moderation.rs:5-27`
+
+### Permission Levels
+
+<CardGroup cols={2}>
+  <Card title="Semestermods" icon="users">
+    Custom role stored in database for student moderators
+    
+    Can use pin, delete, and basic moderation tools.
+  </Card>
+  
+  <Card title="Discord Permissions" icon="shield">
+    Standard Discord permissions like MANAGE_MESSAGES
+    
+    Allows staff to use moderation without database entry.
+  </Card>
+</CardGroup>
+
+## Message Management
+
+### Pin/Unpin Messages
+
+Context menu command that toggles message pin state:
+
+```rust
+#[poise::command(
+    context_menu_command = "Toggle Pin State",
+    check = "has_mod_or_semestermod",
+    ephemeral,
+    guild_only
+)]
+pub async fn pin(
+    ctx: Context<'_>,
+    message: serenity::Message,
+) -> Result<(), Error> {
+    if message.pinned {
+        message
+            .unpin(&ctx.serenity_context())
+            .await?;
+        ctx.say("Unpinned message").await?;
+    } else {
+        message
+            .pin(&ctx.serenity_context())
+            .await?;
+        ctx.say("Pinned message").await?;
+    }
+
+    Ok(())
+}
+```
+
+**Reference:** `src/commands/moderation.rs:29-54`
+
+<Steps>
+  <Step title="Right-click Message">
+    Open context menu on any message in the server
+  </Step>
+  
+  <Step title="Select 'Toggle Pin State'">
+    Choose the command from the Apps menu
+  </Step>
+  
+  <Step title="Automatic Toggle">
+    Bot pins unpinned messages or unpins pinned messages
+  </Step>
+  
+  <Step title="Ephemeral Confirmation">
+    Only the moderator sees the success message
+  </Step>
+</Steps>
+
+### Delete Messages
+
+Permanently remove messages using the context menu:
+
+```rust
+#[poise::command(
+    context_menu_command = "Delete Message",
+    check = "has_mod_or_semestermod",
+    guild_only,
+    ephemeral
+)]
+pub async fn delete_message(
+    ctx: Context<'_>,
+    message: serenity::Message,
+) -> Result<(), Error> {
+    message
+        .delete(&ctx.serenity_context())
+        .await?;
+    ctx.say("Deleted message").await?;
+
+    Ok(())
+}
+```
+
+**Reference:** `src/commands/moderation.rs:56-73`
+
+**Note:** This action is irreversible. The message is permanently deleted from Discord.
+
+## User Role Management
+
+### Promote to Semestermod
+
+Grant semestermod privileges to a user:
+
+```rust
+#[poise::command(
+    context_menu_command = "Promote to Semestermod",
+    required_permissions = "MANAGE_GUILD",
+    guild_only
+)]
+pub async fn promote_user(
+    ctx: Context<'_>,
+    user: serenity::User,
+) -> Result<(), Error> {
+    let db = &ctx.data().db;
+    let uid = user.id.0 as i64;
+
+    sqlx::query("INSERT INTO semestermods (user_id) VALUES ($1)")
+        .bind(uid)
+        .execute(db)
+        .await?;
+
+    ctx.say(format!("Promoted {} to semestermod", user.tag()))
+        .await?;
+
+    Ok(())
+}
+```
+
+**Reference:** `src/commands/moderation.rs:75-98`
+
+### Demote from Semestermod
+
+Revoke semestermod privileges:
+
+```rust
+#[poise::command(
+    context_menu_command = "Demote from Semestermod",
+    required_permissions = "MANAGE_GUILD",
+    guild_only
+)]
+pub async fn demote_user(
+    ctx: Context<'_>,
+    user: serenity::User,
+) -> Result<(), Error> {
+    let db = &ctx.data().db;
+    let uid = user.id.0 as i64;
+
+    sqlx::query("DELETE FROM semestermods WHERE user_id = $1")
+        .bind(uid)
+        .execute(db)
+        .await?;
+
+    ctx.say(format!("Demoted {} from semestermod", user.tag()))
+        .await?;
+
+    Ok(())
+}
+```
+
+**Reference:** `src/commands/moderation.rs:100-123`
+
+**Requirements:** MANAGE_GUILD permission (typically Administrator role)
+
+## Context Menu Commands
+
+<CardGroup cols={2}>
+  <Card title="Toggle Pin State" icon="thumbtack">
+    **Permission:** Semestermod or MANAGE_MESSAGES
+    
+    Right-click any message to pin or unpin it
+  </Card>
+  
+  <Card title="Delete Message" icon="trash">
+    **Permission:** Semestermod or MANAGE_MESSAGES
+    
+    Right-click any message to delete it permanently
+  </Card>
+  
+  <Card title="Promote to Semestermod" icon="arrow-up">
+    **Permission:** MANAGE_GUILD
+    
+    Right-click a user to grant moderation privileges
+  </Card>
+  
+  <Card title="Demote from Semestermod" icon="arrow-down">
+    **Permission:** MANAGE_GUILD
+    
+    Right-click a user to revoke moderation privileges
+  </Card>
+</CardGroup>
+
+## Database Schema
+
+Semestermods are tracked in a dedicated table:
+
+```rust
+pub struct Semestermods {
+    pub user_id: i64,
+}
+```
+
+**Reference:** `src/structs.rs:49-51`
+
+This allows the bot to persist moderator status across restarts and query it efficiently.
+
+## Implementation Notes
+
+### Ephemeral Responses
+
+All moderation commands use ephemeral responses, meaning:
+- Only the moderator sees the success/failure message
+- No clutter in the channel
+- Discreet moderation actions
+
+```rust
+epub async fn pin(
+    ctx: Context<'_>,
+    message: serenity::Message,
+) -> Result<(), Error>
+```
+
+The `ephemeral` attribute ensures responses are private.
+
+**Reference:** `src/commands/moderation.rs:32`
+
+### Guild-Only Restriction
+
+All moderation commands are restricted to guild (server) contexts:
+
+```rust
+#[poise::command(
+    context_menu_command = "Delete Message",
+    check = "has_mod_or_semestermod",
+    guild_only,  // ← Prevents use in DMs
+    ephemeral
+)]
+```
+
+This prevents errors when trying to moderate messages in DMs.
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Use Context Menus" icon="mouse-pointer">
+    Faster than typing commands for message actions
+  </Card>
+  
+  <Card title="Grant Semestermod Carefully" icon="user-shield">
+    Only promote trusted community members
+  </Card>
+  
+  <Card title="Ephemeral by Default" icon="eye-slash">
+    Keeps moderation discreet and professional
+  </Card>
+  
+  <Card title="Database Persistence" icon="database">
+    Semestermod status survives bot restarts
+  </Card>
+</CardGroup>
+
+## Security Features
+
+- **Dual Permission Check:** Must pass either database check or Discord permission check
+- **Guild-Only Commands:** Cannot be used in DMs or group chats
+- **MANAGE_GUILD Requirement:** Only administrators can promote/demote semestermods
+- **Ephemeral Responses:** Moderation actions are private to the moderator

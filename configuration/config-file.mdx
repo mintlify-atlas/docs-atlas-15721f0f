@@ -1,0 +1,166 @@
+---
+title: Configuration File
+description: Complete guide to config.json settings
+---
+
+The `config.json` file contains all the bot's operational settings. It must be placed in the root directory of your project.
+
+## File Structure
+
+```json config.json
+{
+  "prefix": "..",
+  "channels": { ... },
+  "colors": { ... },
+  "roles": { ... },
+  "general": { ... },
+  "mealplan": { ... },
+  "rssSettings": { ... },
+  "podcastSettings": { ... }
+}
+```
+
+## Basic Settings
+
+<ParamField path="prefix" type="string" required>
+  The command prefix for the bot.
+  
+  ```json
+  "prefix": ".."
+  ```
+  
+  <Note>
+    This should match the `PREFIX` environment variable.
+  </Note>
+</ParamField>
+
+## Colors Configuration
+
+<ParamField path="colors" type="object">
+  Hex color codes used in embeds throughout the bot.
+  
+  ```json
+  "colors": {
+    "blue": "#4200ff",
+    "lightblue": "#FFFFF",
+    "green": "#28823d",
+    "red": "#cf0a0a"
+  }
+  ```
+  
+  <ParamField path="colors.blue" type="string">
+    Primary blue color for informational embeds.
+  </ParamField>
+  
+  <ParamField path="colors.lightblue" type="string">
+    Light blue accent color.
+  </ParamField>
+  
+  <ParamField path="colors.green" type="string">
+    Success color for positive actions.
+  </ParamField>
+  
+  <ParamField path="colors.red" type="string">
+    Error color for warnings and errors.
+  </ParamField>
+</ParamField>
+
+## General Settings
+
+<ParamField path="general" type="object" required>
+  General bot behavior settings.
+  
+  ```json
+  "general": {
+    "adstimeout": 2147483647,
+    "charsForLevel": 25,
+    "xpScalingFactor": 0.5
+  }
+  ```
+  
+  <ParamField path="general.adstimeout" type="number">
+    Timeout for advertisements in milliseconds. Default: `2147483647` (max int32).
+  </ParamField>
+  
+  <ParamField path="general.charsForLevel" type="number" required>
+    Number of characters needed to gain base XP. Default: `25`.
+    
+    <Note>
+      Users gain XP by chatting. Every 25 characters equals 1 base XP point.
+    </Note>
+  </ParamField>
+  
+  <ParamField path="general.xpScalingFactor" type="number" required>
+    XP scaling factor for level progression. Default: `0.5`.
+    
+    Formula: `xp = base_xp / (1 + scaleFactor * ln(level))`
+    
+    Lower values make leveling faster, higher values make it slower.
+  </ParamField>
+</ParamField>
+
+## Complete Example
+
+```json config.json
+{
+  "prefix": "..",
+  "channels": {
+    "xp": "763684496767451164",
+    "rules": "765975503965650965",
+    "news": "497729011062013974",
+    "logs": "497822868592132116",
+    "ads": "1111387940359262299",
+    "createChannel": "🔊 New VoiceChannel",
+    "mealplan": "899606239804268545"
+  },
+  "colors": {
+    "blue": "#4200ff",
+    "lightblue": "#FFFFF",
+    "green": "#28823d",
+    "red": "#cf0a0a"
+  },
+  "roles": {
+    "staffrole": "497787064906153984",
+    "semestermodrole": "628973623121805325",
+    "verified": "710860408147148820",
+    "mealplannotify": "899619452897882142"
+  },
+  "general": {
+    "adstimeout": 2147483647,
+    "charsForLevel": 25,
+    "xpScalingFactor": 0.5
+  },
+  "mealplan": {
+    "postMealplan": true,
+    "url": "http://www.max-manager.de/daten-extern/augsburg/pdf/wochenplaene/hs-kempten/aktuell.pdf",
+    "check": 30,
+    "postOnDay": "Monday",
+    "postAtHour": "09:00:00",
+    "imgsettings": {
+      "density": 400,
+      "quality": 100,
+      "flatten": false,
+      "width": 768,
+      "height": 512
+    }
+  },
+  "rssSettings": {
+    "postRss": false,
+    "rssFeedData": {
+      "1087740850395693096": "https://example.com/feed.xml"
+    },
+    "rssCheckIntervalHours": 1,
+    "rssCheckAfterTimeHours": 8
+  },
+  "podcastSettings": {
+    "postPodcast": false,
+    "podcastCheckInterval": 1,
+    "podcastUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCjbhFF_P9Dn774YShrFdSLA",
+    "podcastChannel": "899606239804268545"
+  }
+}
+```
+
+<Note>
+  See the dedicated pages for [Channels & Roles](/configuration/channels-and-roles), [Meal Plan](/configuration/meal-plan), and [RSS Feeds](/configuration/rss-feeds) for detailed configuration of those sections.
+</Note>

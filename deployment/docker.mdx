@@ -1,0 +1,367 @@
+---
+title: Docker Deployment
+description: Deploy Faculty Bot using Docker and Docker Compose
+---
+
+Deploy Faculty Bot using Docker containers for simplified deployment and management.
+
+## Prerequisites
+
+- Docker Engine 20.10 or later
+- Docker Compose v3 or later
+- At least 512MB of available RAM
+- PostgreSQL 13 (can be run in a separate container)
+
+## Docker Compose Setup
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/your-org/faculty-bot.git
+    cd faculty-bot
+    ```
+  </Step>
+
+  <Step title="Configure environment variables">
+    Create a `.env` file in the project root with the following variables:
+
+    ```bash
+    DISCORD_TOKEN=your_discord_bot_token
+    
+    DATABASE_URL=postgres://faculty_manager:averysecurepasswordyes@localhost/faculty_manager
+    
+    PREFIX=>
+    
+    SEND_FROM_ADDRESS=noreply@yourdomain.com
+    MAIL_USERNAME=your_email@yourdomain.com
+    MAIL_PASSWORD=your_email_password
+    SMTP_SERVER=smtp.yourdomain.com
+    SMTP_PORT=587
+    
+    # PostgreSQL credentials (if using docker_db.yml)
+    POSTGRES_USER=faculty_manager
+    POSTGRES_PASSWORD=averysecurepasswordyes
+    POSTGRES_DB=faculty_manager
+    
+    # Logging configuration
+    RUST_LOG="info,sqlx=error,sqlx::query=error,sqlx::query_as=error"
+    ```
+
+    <Note>
+      Never commit your `.env` file to version control. Use `.env.example` as a template.
+    </Note>
+  </Step>
+
+  <Step title="Configure bot settings">
+    Edit `config.json` to set up Discord channel and role IDs:
+
+    ```json
+    {
+      "prefix": "..",
+      "channels": {
+        "xp": "YOUR_XP_CHANNEL_ID",
+        "rules": "YOUR_RULES_CHANNEL_ID",
+        "news": "YOUR_NEWS_CHANNEL_ID",
+        "logs": "YOUR_LOGS_CHANNEL_ID",
+        "ads": "YOUR_ADS_CHANNEL_ID",
+        "createChannel": "🔊 New VoiceChannel",
+        "mealplan": "YOUR_MEALPLAN_CHANNEL_ID"
+      },
+      "roles": {
+        "staffrole": "YOUR_STAFF_ROLE_ID",
+        "verified": "YOUR_VERIFIED_ROLE_ID",
+        "mealplannotify": "YOUR_MEALPLAN_NOTIFY_ROLE_ID"
+      }
+    }
+    ```
+  </Step>
+
+  <Step title="Launch the bot with Docker Compose">
+    Use the provided `docker-compose.yml` configuration:
+
+    ```yaml
+    version: "3"
+    services:
+        bot:
+            container_name: faculty_manager
+            build: .
+            volumes:
+              - './config.json:/config.json:ro'
+              - './images:/images'
+              - './migrations:/migrations'
+            env_file:
+              - .env
+            networks:
+                - bot
+    networks: 
+        bot: {}
+    ```
+
+    Start the bot:
+
+    ```bash
+    docker-compose up -d
+    ```
+
+    Or use the pre-built image:
+
+    ```bash
+    # Uncomment the image line in docker-compose.yml
+    # image: ghcr.io/rndrmu/facultymanager:latest
+    docker-compose up -d
+    ```
+  </Step>
+</Steps>
+
+## Database Container Setup
+
+For development or standalone deployments, you can run PostgreSQL in a container using `docker_db.yml`:
+
+```yaml
+version: "3"
+services:
+  database:
+    image: postgres:13
+    ports: [5432:5432]
+    network_mode: "host"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - ./migrations/faculty_manager.sql:/docker-entrypoint-initdb.d/init.sql
+```
+
+<Steps>
+  <Step title="Start the database">
+    ```bash
+    docker-compose -f docker_db.yml --env-file .env up -d
+    ```
+
+    The database will automatically initialize using the migration script.
+  </Step>
+
+  <Step title="Verify database connection">
+    ```bash
+    docker logs database
+    ```
+
+    Look for "database system is ready to accept connections".
+  </Step>
+
+  <Step title="Connect the bot to the database">
+    Update your `.env` file with the database connection string:
+
+    ```bash
+    DATABASE_URL=postgres://faculty_manager:averysecurepasswordyes@localhost:5432/faculty_manager
+    ```
+  </Step>
+</Steps>
+
+## Dockerfile Overview
+
+The bot uses a multi-stage Docker build for optimized image size:
+
+```dockerfile
+# Builder Stage
+FROM rust:1.90-bullseye as builder
+
+WORKDIR /faculty_manager
+
+RUN apt-get update && apt-get install -y cmake && rm -rf /var/lib/apt/lists/*
+
+# Cache dependencies
+COPY Cargo.toml Cargo.lock ./
+RUN mkdir src && \
+    echo "fn main() {}" > src/main.rs && \
+    cargo build --release && \
+    rm -rf src target/release/deps/faculty_manager*
+
+# Build the actual application
+COPY . .
+RUN cargo build --release
+
+# Final Runtime Stage
+FROM debian:bullseye-slim
+
+# Install runtime dependencies
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+      ca-certificates \
+      graphicsmagick \
+      imagemagick \
+      ghostscript && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN mv /etc/ImageMagick-6/policy.xml /etc/ImageMagick-6/policy.xml.off || true
+
+COPY --from=builder /faculty_manager/target/release/faculty_manager /usr/local/bin/faculty_manager
+
+WORKDIR /app
+COPY templates ./templates
+
+CMD ["/usr/local/bin/faculty_manager"]
+```
+
+<Note>
+  The Dockerfile includes ImageMagick and GraphicsMagick for meal plan PDF processing.
+</Note>
+
+## Docker Management
+
+### View Logs
+
+```bash
+# View bot logs
+docker logs -f faculty_manager
+
+# View database logs
+docker logs -f database
+```
+
+### Restart the Bot
+
+```bash
+docker-compose restart bot
+```
+
+### Stop the Bot
+
+```bash
+docker-compose down
+```
+
+### Rebuild After Changes
+
+```bash
+docker-compose build --no-cache
+docker-compose up -d
+```
+
+### Update to Latest Image
+
+```bash
+docker-compose pull
+docker-compose up -d
+```
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Bot fails to connect to database">
+    **Symptoms:** Error messages about database connection failures
+
+    **Solutions:**
+    - Verify `DATABASE_URL` in `.env` is correct
+    - Ensure the database container is running: `docker ps`
+    - Check if PostgreSQL is accepting connections: `docker logs database`
+    - If using `network_mode: host`, ensure no firewall blocking port 5432
+    - Test connection manually: `docker exec -it database psql -U faculty_manager -d faculty_manager`
+  </Accordion>
+
+  <Accordion title="Permission errors on mounted volumes">
+    **Symptoms:** Cannot read `config.json` or write to `images/` directory
+
+    **Solutions:**
+    - Check file permissions: `ls -la config.json images/`
+    - Ensure the Docker user has read access to mounted files
+    - For Linux: `chmod 644 config.json && chmod 755 images/`
+  </Accordion>
+
+  <Accordion title="ImageMagick policy errors">
+    **Symptoms:** PDF conversion fails with policy errors
+
+    **Solutions:**
+    - The Dockerfile already disables restrictive policies
+    - If issues persist, check logs: `docker logs faculty_manager | grep -i imagemagick`
+    - Verify PDF file is accessible in the container
+  </Accordion>
+
+  <Accordion title="Container keeps restarting">
+    **Symptoms:** `docker ps` shows container constantly restarting
+
+    **Solutions:**
+    - Check logs for errors: `docker logs faculty_manager`
+    - Verify Discord token is valid in `.env`
+    - Ensure all required environment variables are set
+    - Check if config.json has valid JSON syntax
+  </Accordion>
+
+  <Accordion title="Cannot access external resources">
+    **Symptoms:** Meal plan downloads fail, SMTP connection issues
+
+    **Solutions:**
+    - Verify network connectivity: `docker exec faculty_manager ping -c 4 8.8.8.8`
+    - Check DNS resolution: `docker exec faculty_manager nslookup google.com`
+    - Ensure no proxy or firewall blocking outbound connections
+    - Verify SMTP credentials and server settings in `.env`
+  </Accordion>
+</AccordionGroup>
+
+## Performance Tuning
+
+### Resource Limits
+
+Add resource constraints to `docker-compose.yml`:
+
+```yaml
+services:
+  bot:
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 512M
+        reservations:
+          memory: 256M
+```
+
+### Logging Configuration
+
+Control log verbosity in `.env`:
+
+```bash
+# Minimal logging
+RUST_LOG="warn"
+
+# Standard logging
+RUST_LOG="info,sqlx=error,sqlx::query=error"
+
+# Debug logging
+RUST_LOG="debug"
+```
+
+## Production Considerations
+
+<Warning>
+  For production deployments, consider:
+  - Using a managed PostgreSQL service instead of a container
+  - Implementing automated backups for the database
+  - Setting up monitoring and alerting
+  - Using Docker secrets for sensitive environment variables
+  - Enabling health checks in docker-compose.yml
+</Warning>
+
+### Docker Compose with Health Checks
+
+```yaml
+services:
+  bot:
+    healthcheck:
+      test: ["CMD", "pgrep", "-f", "faculty_manager"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Database Setup" icon="database" href="/deployment/database">
+    Learn about database migrations and schema management
+  </Card>
+  <Card title="Configuration" icon="gear" href="/configuration/environment">
+    Configure bot settings and features
+  </Card>
+</CardGroup>

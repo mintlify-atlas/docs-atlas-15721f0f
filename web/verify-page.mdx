@@ -1,0 +1,206 @@
+---
+title: Email Verification
+description: Student email verification system with code-based authentication
+---
+
+The verification page allows users to verify their student email address to gain access to Faculty Bot features. This ensures only students from the university can use the bot.
+
+## Verification Flow
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Frontend
+    participant API
+    participant Email
+    
+    User->>Frontend: Visit /verify
+    Frontend->>User: Show email input form
+    User->>Frontend: Enter email
+    Frontend->>API: POST /api/verify/sendMail
+    API->>API: Validate email format
+    API->>Email: Send verification code
+    API->>Frontend: Return success
+    Frontend->>User: Show code input
+    User->>Frontend: Enter code
+    Frontend->>API: POST /api/verify/checkCode
+    API->>API: Validate code
+    API->>Frontend: Return success
+    Frontend->>User: Verification complete
+```
+
+## Verification Route
+
+The verification page is protected and requires an authenticated user:
+
+```rust src/web/mod.rs
+#[get("/verify")]
+pub fn verify(_user: AuthenticatedUser<'_>) -> Template {
+    Template::render("verify", &{})
+}
+```
+
+<Info>
+Users must be logged in via Discord OAuth before they can verify their email.
+</Info>
+
+## Email Validation
+
+Only university email addresses are accepted:
+
+```rust src/web/api/mod.rs
+let email_regex = regex::Regex::new(r"^[a-zA-Z0-9_.+-]+@stud.hs-kempten.de$")
+    .unwrap();
+
+if !email_regex.is_match(&email.email) {
+    return Json(Response {
+        data: "FAILTHIS".to_string(),
+        status: 400,
+        message: "Ungültige E-Mail Adresse".to_string(),
+    });
+}
+```
+
+### Valid Email Format
+
+Emails must match the pattern:
+- Username: alphanumeric characters, dots, underscores, plus, or hyphen
+- Domain: `@stud.hs-kempten.de`
+
+**Examples:**
+- ✅ `john.doe@stud.hs-kempten.de`
+- ✅ `max_mueller@stud.hs-kempten.de`
+- ❌ `student@gmail.com`
+- ❌ `professor@hs-kempten.de`
+
+## Duplicate Email Check
+
+The system checks if an email is already registered:
+
+```rust src/web/api/mod.rs
+// Check if email is already in use
+let user = true; // Database check would go here
+
+if user {
+    return Json(Response {
+        data: "ERR_USER_EXISTS".to_string(),
+        status: 400,
+        message: "E-Mail Adresse wird bereits verwendet, möchtest du stattdessen deinen Account wechseln?".to_string(),
+    });
+}
+```
+
+<Note>
+When a duplicate email is detected, users are prompted to switch accounts instead of creating a new verification.
+</Note>
+
+## Re-verification
+
+Users can re-verify their email if needed:
+
+```rust src/web/mod.rs
+#[get("/reverify")]
+pub fn reverify(_user: AuthenticatedUser<'_>) -> Template {
+    Template::render("reverify", &{})
+}
+```
+
+This is useful when:
+- Verification code expired
+- Email changed
+- Previous verification failed
+
+## Data Structures
+
+### Email Request
+
+```rust src/web/structs.rs
+#[derive(Deserialize)]
+pub struct Email {
+    pub email: String,
+}
+```
+
+Used for the initial email submission.
+
+### Code Verification Request
+
+```rust src/web/structs.rs
+#[derive(Deserialize)]
+pub struct Code {
+    pub code: String,
+    pub email: String,
+}
+```
+
+Contains both the verification code and email for validation.
+
+### API Response
+
+```rust src/web/structs.rs
+#[derive(Serialize)]
+pub struct Response<T> {
+    pub data: T,
+    pub status: u16,
+    pub message: String,
+}
+```
+
+Standardized response format for all verification API calls.
+
+## Error Handling
+
+### Error Codes
+
+| Error Code | Status | Description |
+|------------|--------|-------------|
+| `ERR_USER_EXISTS` | 400 | Email already registered |
+| `FAILTHIS` | 400 | Invalid email format or code |
+| `SUCCESS` | 200 | Operation successful |
+
+### Error Messages
+
+All error messages are in German to match the university's language:
+
+- **Invalid email**: "Ungültige E-Mail Adresse"
+- **Email exists**: "E-Mail Adresse wird bereits verwendet, möchtest du stattdessen deinen Account wechseln?"
+- **Invalid code**: "Ungültiger Code"
+
+## Frontend Integration
+
+The verification page uses AJAX to communicate with the API:
+
+1. User enters email
+2. JavaScript sends POST to `/api/verify/sendMail`
+3. Response shows success or error message
+4. User enters verification code
+5. JavaScript sends POST to `/api/verify/checkCode`
+6. On success, user gains verified status
+
+## Security Considerations
+
+<Warning>
+**Rate Limiting**: Consider implementing rate limiting on verification endpoints to prevent abuse.
+</Warning>
+
+- Email validation prevents injection attacks
+- Verification codes should expire after a set time
+- Failed attempts should be logged
+- HTTPS ensures email/code transmission is encrypted
+
+## Related Pages
+
+<CardGroup cols={2}>
+  <Card title="Send Mail API" icon="paper-plane" href="/web/api/send-mail">
+    API endpoint for sending verification emails
+  </Card>
+  <Card title="Check Code API" icon="check" href="/web/api/check-code">
+    API endpoint for verifying codes
+  </Card>
+  <Card title="User Management" icon="users" href="/web/user-management">
+    Managing verified users
+  </Card>
+  <Card title="Switch Account" icon="arrow-right-arrow-left" href="/web/api/discord-auth">
+    Switching between verified accounts
+  </Card>
+</CardGroup>

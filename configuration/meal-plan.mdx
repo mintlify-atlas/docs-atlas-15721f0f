@@ -1,0 +1,256 @@
+---
+title: Meal Plan Configuration
+description: Configure automatic meal plan posting from university cafeterias
+---
+
+Faculty Bot can automatically fetch and post weekly meal plans from university cafeteria websites. The bot downloads PDF meal plans, converts them to images, and posts them to Discord.
+
+## Configuration
+
+<ParamField path="mealplan" type="object" required>
+  Meal plan automation settings.
+  
+  ```json
+  "mealplan": {
+    "postMealplan": true,
+    "url": "http://www.max-manager.de/daten-extern/augsburg/pdf/wochenplaene/hs-kempten/aktuell.pdf",
+    "check": 30,
+    "postOnDay": "Monday",
+    "postAtHour": "09:00:00",
+    "imgsettings": {
+      "density": 400,
+      "quality": 100,
+      "flatten": false,
+      "width": 768,
+      "height": 512
+    }
+  }
+  ```
+</ParamField>
+
+## Basic Settings
+
+<ParamField path="mealplan.postMealplan" type="boolean" required>
+  Enable or disable automatic meal plan posting.
+  
+  ```json
+  "postMealplan": true
+  ```
+  
+  Set to `false` to disable the meal plan feature entirely.
+</ParamField>
+
+<ParamField path="mealplan.url" type="string" required>
+  URL to the PDF meal plan.
+  
+  ```json
+  "url": "http://www.max-manager.de/daten-extern/augsburg/pdf/wochenplaene/hs-kempten/aktuell.pdf"
+  ```
+  
+  <Note>
+    The URL should point directly to a PDF file. The bot downloads this PDF and converts it to an image.
+  </Note>
+  
+  <Warning>
+    Make sure you have permission to automatically fetch and redistribute the meal plan.
+  </Warning>
+</ParamField>
+
+<ParamField path="mealplan.check" type="number" required>
+  Check interval in **minutes**.
+  
+  ```json
+  "check": 30
+  ```
+  
+  The bot checks if it's time to post the meal plan every 30 minutes. This doesn't need to be exact since posting only happens at the scheduled day and time.
+  
+  <Note>
+    Lower values make the posting time more precise but use more resources. 30 minutes is a good default.
+  </Note>
+</ParamField>
+
+## Scheduling
+
+<ParamField path="mealplan.postOnDay" type="string" required>
+  Day of the week to post the meal plan.
+  
+  ```json
+  "postOnDay": "Monday"
+  ```
+  
+  Valid values:
+  - `Monday`
+  - `Tuesday`
+  - `Wednesday`
+  - `Thursday`
+  - `Friday`
+  - `Saturday`
+  - `Sunday`
+  
+  <Note>
+    Cafeterias typically post weekly plans on Monday mornings.
+  </Note>
+</ParamField>
+
+<ParamField path="mealplan.postAtHour" type="string" required>
+  Time of day to post the meal plan (24-hour format).
+  
+  ```json
+  "postAtHour": "09:00:00"
+  ```
+  
+  Format: `HH:MM:SS`
+  
+  The bot posts the meal plan when both the day matches **and** the current hour matches the configured hour.
+  
+  <Note>
+    Time is checked against the server's local timezone.
+  </Note>
+</ParamField>
+
+## Image Settings
+
+<ParamField path="mealplan.imgsettings" type="object" required>
+  PDF to image conversion settings.
+  
+  ```json
+  "imgsettings": {
+    "density": 400,
+    "quality": 100,
+    "flatten": false,
+    "width": 768,
+    "height": 512
+  }
+  ```
+  
+  <Warning>
+    The bot uses ImageMagick's `convert` command. Make sure ImageMagick is installed on your server!
+  </Warning>
+</ParamField>
+
+<ParamField path="mealplan.imgsettings.density" type="number">
+  DPI (dots per inch) for rendering the PDF.
+  
+  ```json
+  "density": 400
+  ```
+  
+  Higher values produce sharper images but larger file sizes. 400 DPI is a good balance for readable text.
+</ParamField>
+
+<ParamField path="mealplan.imgsettings.quality" type="number">
+  Image quality from 0-100.
+  
+  ```json
+  "quality": 100
+  ```
+  
+  100 is maximum quality (least compression). Lower values reduce file size.
+</ParamField>
+
+<ParamField path="mealplan.imgsettings.flatten" type="boolean">
+  Whether to flatten the image layers.
+  
+  ```json
+  "flatten": false
+  ```
+  
+  Set to `true` to merge all layers in the PDF. Usually not needed for simple meal plans.
+</ParamField>
+
+<ParamField path="mealplan.imgsettings.width" type="number">
+  Maximum width in pixels.
+  
+  ```json
+  "width": 768
+  ```
+  
+  The image will be scaled to fit within this width while maintaining aspect ratio.
+</ParamField>
+
+<ParamField path="mealplan.imgsettings.height" type="number">
+  Maximum height in pixels.
+  
+  ```json
+  "height": 512
+  ```
+  
+  The image will be scaled to fit within this height while maintaining aspect ratio.
+</ParamField>
+
+## How It Works
+
+1. Every `check` minutes, the bot checks the current day and time
+2. If it matches `postOnDay` and `postAtHour`, the bot:
+   - Downloads the PDF from the configured URL
+   - Converts it to a PNG image using the image settings
+   - Posts it to the configured meal plan channel
+   - Pings users with the `mealplannotify` role
+   - Adds a button for users to subscribe to notifications
+3. The bot tracks which days it has posted to avoid duplicates
+
+## Force Posting
+
+Staff members can manually trigger a meal plan post using:
+
+```
+/force_post_mensaplan
+```
+
+This bypasses the schedule and posts immediately.
+
+## Example Post
+
+```
+@MealPlanNotify
+[Meal Plan Image]
+
+[Button: Get Notified on new plans! 🍲]
+```
+
+Users clicking the button receive the `mealplannotify` role and get pinged for future meal plans.
+
+## System Requirements
+
+<Warning>
+  ImageMagick must be installed on your server for PDF conversion to work!
+</Warning>
+
+**Install ImageMagick:**
+
+```bash Ubuntu/Debian
+sudo apt-get update
+sudo apt-get install imagemagick
+```
+
+```bash macOS
+brew install imagemagick
+```
+
+## Complete Example
+
+```json
+{
+  "mealplan": {
+    "postMealplan": true,
+    "url": "http://www.max-manager.de/daten-extern/augsburg/pdf/wochenplaene/hs-kempten/aktuell.pdf",
+    "check": 30,
+    "postOnDay": "Monday",
+    "postAtHour": "09:00:00",
+    "imgsettings": {
+      "density": 400,
+      "quality": 100,
+      "flatten": false,
+      "width": 768,
+      "height": 512
+    }
+  },
+  "channels": {
+    "mealplan": "899606239804268545"
+  },
+  "roles": {
+    "mealplannotify": "899619452897882142"
+  }
+}
+```

@@ -1,0 +1,283 @@
+---
+title: 'rule'
+description: 'Manage server rules with subcommands'
+---
+
+## Overview
+
+The `rule` command is a base command that provides subcommands for managing server rules. It allows administrators to add, remove, edit, list, retrieve, and post server rules.
+
+<Info>
+  Most operations require elevated permissions, but viewing rules (`list` and `get`) is available to all users.
+</Info>
+
+## Subcommands
+
+The `rule` command has the following subcommands:
+
+- [`/rule add`](#add) - Add a new rule
+- [`/rule remove`](#remove) - Remove an existing rule
+- [`/rule edit`](#edit) - Edit an existing rule
+- [`/rule list`](#list) - List all rules
+- [`/rule get`](#get) - Get a specific rule
+- [`/rule post`](#post) - Post rules embed to a channel
+
+---
+
+## Subcommand: add
+
+Add a new rule to the server's rule database.
+
+### Signature
+
+```
+/rule add <text>
+```
+
+### Parameters
+
+<ParamField path="text" type="String" required>
+  The text content of the new rule
+</ParamField>
+
+### Permissions Required
+
+<Warning>
+  Requires staff role permissions or administrator status (semester moderator, staff role, or Discord administrator)
+</Warning>
+
+### Usage Example
+
+```
+/rule add Be respectful to all members at all times
+```
+
+**Source reference:** `src/commands/administration.rs:244-290`
+
+---
+
+## Subcommand: remove
+
+Remove an existing rule by its number.
+
+### Signature
+
+```
+/rule remove <number>
+```
+
+### Parameters
+
+<ParamField path="number" type="Integer" required>
+  The rule number to remove
+</ParamField>
+
+### Permissions Required
+
+<Warning>
+  Requires staff role permissions or administrator status (semester moderator, staff role, or Discord administrator)
+</Warning>
+
+### Usage Example
+
+```
+/rule remove 5
+```
+
+Response:
+```
+[Embed]
+Title: Regel entfernt
+Description: Regel 5 entfernt
+```
+
+**Source reference:** `src/commands/administration.rs:292-326`
+
+---
+
+## Subcommand: edit
+
+Edit the text of an existing rule.
+
+### Signature
+
+```
+/rule edit <number> <text>
+```
+
+### Parameters
+
+<ParamField path="number" type="Integer" required>
+  The rule number to edit
+</ParamField>
+
+<ParamField path="text" type="String" required>
+  The new text for the rule
+</ParamField>
+
+### Permissions Required
+
+<Warning>
+  Requires staff role permissions or administrator status (semester moderator, staff role, or Discord administrator)
+</Warning>
+
+### Usage Example
+
+```
+/rule edit 3 Keep conversations in appropriate channels
+```
+
+Response:
+```
+[Embed]
+Title: Regel bearbeitet
+Description: Regel 3 bearbeitet
+```
+
+**Source reference:** `src/commands/administration.rs:402-438`
+
+---
+
+## Subcommand: list
+
+Display all server rules. This command is available to all users.
+
+### Signature
+
+```
+/rule list
+```
+
+### Parameters
+
+This command takes no parameters.
+
+### Permissions Required
+
+None - available to all server members.
+
+### Usage Example
+
+```
+/rule list
+```
+
+Response:
+```
+[Embed]
+Title: Regeln
+Description:
+1: Be respectful to all members
+2: No spam or self-promotion
+3: Keep conversations in appropriate channels
+4: Follow Discord's Terms of Service
+```
+
+**Source reference:** `src/commands/administration.rs:328-363`
+
+---
+
+## Subcommand: get
+
+Retrieve and display a specific rule by its number. Available to all users.
+
+### Signature
+
+```
+/rule get <number>
+```
+
+### Parameters
+
+<ParamField path="number" type="Integer" required>
+  The rule number to retrieve
+</ParamField>
+
+### Permissions Required
+
+None - available to all server members.
+
+### Usage Example
+
+```
+/rule get 2
+```
+
+Response:
+```
+[Embed]
+Title: Regel
+Description: 2: No spam or self-promotion
+```
+
+**Source reference:** `src/commands/administration.rs:365-400`
+
+---
+
+## Subcommand: post
+
+Post a formatted rules embed to a specified channel (or the default rules channel).
+
+### Signature
+
+```
+/rule post [channel]
+```
+
+### Parameters
+
+<ParamField path="channel" type="Channel" required={false}>
+  Optional text channel to post the rules in. If not specified, uses the configured rules channel.
+</ParamField>
+
+### Permissions Required
+
+<Warning>
+  Requires staff role permissions or administrator status (semester moderator, staff role, or Discord administrator)
+</Warning>
+
+### Usage Examples
+
+**Post to default rules channel:**
+```
+/rule post
+```
+
+**Post to specific channel:**
+```
+/rule post #server-info
+```
+
+**Source reference:** `src/commands/administration.rs:440-487`
+
+---
+
+## Implementation Details
+
+### Rule Numbering
+
+When adding a new rule, the system:
+1. Queries the database for the highest existing rule number
+2. Assigns the new rule a number that is one higher
+3. If no rules exist, starts at rule number 1
+
+### Database Structure
+
+Rules are stored in the `rules` table with the following structure:
+- `rule_number` - Integer, the rule's number
+- `rule_text` - Text, the content of the rule
+
+### Permission Check Function
+
+Most rule subcommands use the `executor_is_dev_or_admin` permission check (`src/commands/administration.rs:4-24`) which verifies:
+1. User has semester moderator role
+2. OR user has staff role
+3. OR user has Discord administrator permission
+
+## Use Cases
+
+- Creating and maintaining server rules
+- Updating outdated rules
+- Removing rules that are no longer relevant
+- Posting rules in onboarding or information channels
+- Allowing users to reference specific rules during moderation

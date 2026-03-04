@@ -1,0 +1,276 @@
+---
+title: Faculty Bot Documentation
+mode: custom
+---
+
+<div className="relative overflow-hidden bg-gradient-to-br from-[#0f6b63] via-[#624c3e] to-[#040404] dark:from-[#0f6b63] dark:via-[#624c3e] dark:to-[#040404]">
+  <div className="max-w-7xl mx-auto px-6 sm:px-8 py-20 lg:py-24">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+      <div className="lg:col-span-7">
+        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-6">
+          Faculty Bot Documentation
+        </h1>
+        <p className="text-lg sm:text-xl text-gray-100 max-w-2xl mb-8">
+          Streamline your university or school Discord server with automated student verification, XP tracking, and announcement management.
+        </p>
+        <div className="flex flex-wrap gap-4">
+          <a
+            href="/quickstart"
+            className="inline-flex items-center justify-center px-6 py-3 text-base font-semibold rounded-lg bg-[#fdb827] text-black hover:bg-[#f4b62a] transition-colors"
+          >
+            Get Started
+          </a>
+          <a
+            href="/commands/user/verify"
+            className="inline-flex items-center justify-center px-6 py-3 text-base font-semibold rounded-lg border border-white/30 bg-white/10 text-white hover:bg-white/20 transition-colors"
+          >
+            View Commands
+          </a>
+        </div>
+      </div>
+      <div className="lg:col-span-5 hidden lg:block">
+        <div className="relative">
+          <div className="absolute inset-0 bg-gradient-to-r from-[#fdb827] to-[#f4b62a] rounded-2xl blur-2xl opacity-20"></div>
+          <div className="relative bg-[#1a1d27]/80 dark:bg-[#1a1d27]/80 backdrop-blur rounded-2xl p-8 border border-white/10">
+            <div className="space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-lg bg-[#0f6b63] flex items-center justify-center">
+                  <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
+                <div>
+                  <div className="text-sm text-gray-400 dark:text-gray-400">Student Verification</div>
+                  <div className="text-white font-medium">Automated Email System</div>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-lg bg-[#624c3e] flex items-center justify-center">
+                  <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                </div>
+                <div>
+                  <div className="text-sm text-gray-400 dark:text-gray-400">Engagement</div>
+                  <div className="text-white font-medium">XP & Leveling System</div>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-lg bg-[#fdb827] flex items-center justify-center">
+                  <svg className="w-6 h-6 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
+                <div>
+                  <div className="text-sm text-gray-400 dark:text-gray-400">Automation</div>
+                  <div className="text-white font-medium">RSS & Meal Plans</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white mb-3">
+    Quick start
+  </h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">
+    Get Faculty Bot running on your Discord server in three steps.
+  </p>
+  
+  <Steps>
+    <Step title="Set up your environment">
+      Create a Discord application and configure your environment variables. You'll need a Discord bot token, PostgreSQL database URL, and SMTP credentials for email verification.
+      
+      ```bash
+      # Clone the repository
+      git clone https://github.com/rndrmu/faculty-bot.git
+      cd faculty-bot
+      ```
+    </Step>
+    
+    <Step title="Configure your server">
+      Edit `config.json` to set up channel IDs, role IDs, and automation settings for your Discord server.
+      
+      ```json
+      {
+        "roles": {
+          "staffrole": "YOUR_STAFF_ROLE_ID",
+          "verified": "YOUR_VERIFIED_ROLE_ID"
+        },
+        "channels": {
+          "logs": "YOUR_LOGS_CHANNEL_ID",
+          "greetings": "YOUR_GREETINGS_CHANNEL_ID"
+        }
+      }
+      ```
+    </Step>
+    
+    <Step title="Deploy with Docker">
+      Launch the bot using Docker Compose for the easiest deployment experience.
+      
+      ```bash
+      docker-compose -f docker-compose.yml --env-file .env up
+      ```
+      
+      <Info>
+        The bot will automatically register slash commands and start listening for events. Students can now use `/verify init` to begin verification.
+      </Info>
+    </Step>
+  </Steps>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white mb-3">
+    Explore features
+  </h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">
+    Discover what Faculty Bot can do for your server.
+  </p>
+  
+  <CardGroup cols={2}>
+    <Card
+      title="Student verification"
+      icon="envelope-circle-check"
+      href="/features/verification"
+    >
+      Automated email-based verification system ensures only real students access your server
+    </Card>
+    <Card
+      title="XP system"
+      icon="chart-line"
+      href="/features/xp-system"
+    >
+      Gamify engagement with an XP and leveling system that rewards active participation
+    </Card>
+    <Card
+      title="Moderation tools"
+      icon="shield-halved"
+      href="/features/moderation"
+    >
+      Pin messages, manage users, and control your server with role-based permissions
+    </Card>
+    <Card
+      title="Automation"
+      icon="robot"
+      href="/features/automation"
+    >
+      Automatically post meal plans, RSS feeds, and announcements on schedule
+    </Card>
+  </CardGroup>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white mb-3">
+    Resources
+  </h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">
+    Everything you need to deploy and customize Faculty Bot.
+  </p>
+  
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <a href="/installation" className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#624c3e] dark:hover:border-[#624c3e] overflow-hidden transition-colors no-underline">
+      <div className="h-40 bg-gradient-to-br from-[#0f6b63] to-[#624c3e] flex items-center justify-center">
+        <svg className="w-16 h-16 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+      </div>
+      <div className="p-6 bg-white dark:bg-[#1a1d27]">
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">Installation guide</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">Step-by-step instructions for installing Faculty Bot using Docker, manual setup, or systemd</p>
+        <div className="flex items-center text-sm font-medium text-[#624c3e] group-hover:text-[#624c3e]">
+          Read the guide
+          <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
+    
+    <a href="/configuration/config-file" className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#624c3e] dark:hover:border-[#624c3e] overflow-hidden transition-colors no-underline">
+      <div className="h-40 bg-gradient-to-br from-[#624c3e] to-[#fdb827] flex items-center justify-center">
+        <svg className="w-16 h-16 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      </div>
+      <div className="p-6 bg-white dark:bg-[#1a1d27]">
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">Configuration reference</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">Complete reference for config.json including channels, roles, and automation settings</p>
+        <div className="flex items-center text-sm font-medium text-[#624c3e] group-hover:text-[#624c3e]">
+          View configuration
+          <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
+    
+    <a href="/commands/user/verify" className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#624c3e] dark:hover:border-[#624c3e] overflow-hidden transition-colors no-underline">
+      <div className="h-40 bg-gradient-to-br from-[#fdb827] to-[#f4b62a] flex items-center justify-center">
+        <svg className="w-16 h-16 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+      </div>
+      <div className="p-6 bg-white dark:bg-[#1a1d27]">
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">Command reference</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">Explore all available user, admin, and moderation commands with examples</p>
+        <div className="flex items-center text-sm font-medium text-[#624c3e] group-hover:text-[#624c3e]">
+          Browse commands
+          <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
+    
+    <a href="/development/setup" className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#624c3e] dark:hover:border-[#624c3e] overflow-hidden transition-colors no-underline">
+      <div className="h-40 bg-gradient-to-br from-[#040404] to-[#624c3e] flex items-center justify-center">
+        <svg className="w-16 h-16 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+        </svg>
+      </div>
+      <div className="p-6 bg-white dark:bg-[#1a1d27]">
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">Development guide</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">Learn how to contribute, add custom commands, and extend Faculty Bot</p>
+        <div className="flex items-center text-sm font-medium text-[#624c3e] group-hover:text-[#624c3e]">
+          Start developing
+          <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="rounded-2xl bg-gradient-to-r from-[#0f6b63] to-[#624c3e] dark:from-[#0f6b63] dark:to-[#624c3e] p-8 sm:p-12">
+    <div className="max-w-3xl">
+      <h2 className="text-2xl sm:text-3xl font-bold text-white mb-4">
+        Ready to get started?
+      </h2>
+      <p className="text-lg text-gray-100 mb-6">
+        Deploy Faculty Bot to your Discord server in minutes and start automating your faculty management today.
+      </p>
+      <div className="flex flex-wrap gap-4">
+        <a
+          href="/quickstart"
+          className="inline-flex items-center justify-center px-6 py-3 text-base font-semibold rounded-lg bg-[#fdb827] text-black hover:bg-[#f4b62a] transition-colors"
+        >
+          Get Started
+        </a>
+        <a
+          href="https://github.com/rndrmu/faculty-bot"
+          className="inline-flex items-center justify-center px-6 py-3 text-base font-semibold rounded-lg border border-white/30 bg-white/10 text-white hover:bg-white/20 transition-colors"
+        >
+          View on GitHub
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

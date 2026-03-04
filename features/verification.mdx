@@ -1,0 +1,180 @@
+---
+title: Email Verification
+description: Student email verification system with two-step authentication flow
+icon: envelope-circle-check
+---
+
+## Overview
+
+Faculty Bot implements a secure two-step email verification system that ensures only students with valid university email addresses can access the server. The system uses temporary verification codes sent via email and stores verified users in a PostgreSQL database.
+
+## Verification Flow
+
+<Steps>
+  <Step title="Request Verification">
+    Users initiate verification with `/verify init` and provide their student email address
+    
+    The email must end with `@stud.hs-kempten.de` to be valid.
+  </Step>
+  
+  <Step title="Code Generation">
+    A unique verification code is generated and temporarily stored in memory
+    
+    The code is sent to the provided email address via the email task system.
+  </Step>
+  
+  <Step title="Submit Code">
+    Users enter the code using `/verify code` to complete verification
+    
+    The bot validates the code against the stored value.
+  </Step>
+  
+  <Step title="Role Assignment">
+    Upon successful verification, the user receives the verified role
+    
+    User data is permanently stored in the database.
+  </Step>
+</Steps>
+
+## Implementation Details
+
+### Email Validation
+
+The system validates email addresses at multiple stages:
+
+```rust
+// Check if email ends with the required domain
+if !email_used.ends_with("@stud.hs-kempten.de") {
+    return Err(Error::WithMessage(lang.invalid_email().into()));
+}
+
+// Check if email is already registered
+let user = sqlx::query_as::<sqlx::Postgres, structs::VerifiedUsers>(
+    "SELECT * FROM verified_users WHERE user_email = $1",
+)
+.bind(&email_used)
+.fetch_optional(pool)
+.await?;
+
+if user.is_some() {
+    return Err(Error::WithMessage(lang.err_already_verified().into()));
+}
+```
+
+**Reference:** `src/commands/user.rs:54-71`
+
+### Code Storage
+
+Verification codes are stored in a concurrent hashmap (DashMap) for temporary access:
+
+```rust
+let code = crate::utils::generate_verification_code();
+let user_id = ctx.author().id;
+
+ctx.data().email_codes.insert(
+    user_id,
+    CodeEmailPair {
+        code: code.clone(),
+        email: email_used.clone()
+    }
+);
+```
+
+**Reference:** `src/commands/user.rs:73-76`
+
+### Database Insertion
+
+Once the code is verified, the user is permanently added to the database:
+
+```rust
+sqlx::query("INSERT INTO verified_users (user_id, user_email) VALUES ($1, $2)")
+    .bind(user_id.0 as i64)
+    .bind(code_key.email.clone())
+    .execute(pool)
+    .await?;
+```
+
+**Reference:** `src/commands/user.rs:167-172`
+
+### Role Assignment
+
+After successful verification, users automatically receive the verified role:
+
+```rust
+let verified_role = ctx.data().config.roles.verified;
+let mem = ctx.author_member().await.unwrap();
+
+mem.into_owned()
+    .add_role(&ctx.serenity_context(), verified_role)
+    .await?;
+```
+
+**Reference:** `src/commands/user.rs:183-189`
+
+## Commands
+
+<CardGroup cols={2}>
+  <Card title="/verify init" icon="play">
+    Initiates the verification process by requesting a student email address.
+    
+    **Parameters:**
+    - `email` - Student email ending in @stud.hs-kempten.de
+  </Card>
+  
+  <Card title="/verify code" icon="key">
+    Completes verification by submitting the code received via email.
+    
+    **Parameters:**
+    - `code` - Verification code from email
+  </Card>
+</CardGroup>
+
+## Re-verification System
+
+For long-time members, administrators can trigger re-verification campaigns:
+
+```rust
+// Filter users who joined before cutoff date
+let users_to_reverify = users.iter().filter_map(|m| {
+    if m.joined_at.unwrap().date_naive() < cutoff_date && !m.user.bot {
+        Some(m)
+    } else {
+        None
+    }
+}).collect::<Vec<_>>();
+```
+
+**Reference:** `src/commands/administration.rs:512-518`
+
+Users receive a DM with a "Reverify" button that opens a modal to re-submit their email address.
+
+## Security Features
+
+<CardGroup cols={2}>
+  <Card title="Duplicate Prevention" icon="shield-halved">
+    Prevents multiple accounts from using the same email address
+  </Card>
+  
+  <Card title="Temporary Codes" icon="clock">
+    Verification codes are stored in memory and removed after use
+  </Card>
+  
+  <Card title="Domain Restriction" icon="lock">
+    Only emails from @stud.hs-kempten.de are accepted
+  </Card>
+  
+  <Card title="Database Persistence" icon="database">
+    Verified users are permanently stored for future reference
+  </Card>
+</CardGroup>
+
+## Error Handling
+
+The system provides localized error messages for common issues:
+
+- Invalid email format
+- Email already in use
+- Invalid verification code
+- User already verified
+
+**Reference:** `src/commands/user.rs:48-52, 130-153`

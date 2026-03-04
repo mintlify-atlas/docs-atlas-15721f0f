@@ -1,0 +1,975 @@
+---
+title: 'Installation'
+description: 'Complete installation guide for all deployment methods'
+---
+
+Faculty Bot can be installed using three different methods depending on your requirements and infrastructure. This guide covers all installation options from easiest to most advanced.
+
+## Installation Methods
+
+<CardGroup cols={3}>
+  <Card title="Docker" icon="docker" color="#0db7ed">
+    **Recommended**: Easiest setup with automated database management
+  </Card>
+  <Card title="Scripts" icon="file-code" color="#f1e05a">
+    Automated scripts for Linux and Windows with process management
+  </Card>
+  <Card title="Manual" icon="wrench" color="#dea584">
+    Full control with manual compilation and configuration
+  </Card>
+</CardGroup>
+
+## Prerequisites
+
+### Common Requirements (All Methods)
+
+- A Discord account with server administrator permissions
+- Discord bot application and token ([Setup Guide](https://discord.com/developers/applications))
+- SMTP email server credentials for student verification
+- Server or machine to host the bot (Linux, Windows, or macOS)
+
+### Method-Specific Requirements
+
+<Tabs>
+  <Tab title="Docker">
+    - [Docker](https://docs.docker.com/get-docker/) 20.10+
+    - [Docker Compose](https://docs.docker.com/compose/install/) 2.0+
+    - 1 GB RAM minimum, 2 GB recommended
+    - 5 GB disk space
+  </Tab>
+  
+  <Tab title="Scripts">
+    - PostgreSQL 13 or higher
+    - Rust toolchain (auto-installed by script)
+    - 2 GB RAM minimum
+    - 2 GB disk space
+    - Process manager (systemd, OpenRC, or pm2)
+  </Tab>
+  
+  <Tab title="Manual">
+    - [Rust toolchain](https://rustup.rs/) (stable channel)
+    - PostgreSQL 13 or higher
+    - ImageMagick and GraphicsMagick (for meal plan image processing)
+    - Git (for cloning repository)
+    - 2 GB RAM minimum
+    - 2 GB disk space for compilation
+  </Tab>
+</Tabs>
+
+---
+
+## Method 1: Docker (Recommended)
+
+The easiest and most reliable installation method using Docker and Docker Compose.
+
+### Step 1: Install Docker
+
+<CodeGroup>
+```bash Linux (Ubuntu/Debian)
+# Install Docker
+curl -fsSL https://get.docker.com -o get-docker.sh
+sudo sh get-docker.sh
+
+# Add your user to docker group
+sudo usermod -aG docker $USER
+
+# Install Docker Compose
+sudo apt-get update
+sudo apt-get install docker-compose-plugin
+
+# Verify installation
+docker --version
+docker compose version
+```
+
+```bash macOS
+# Install Docker Desktop from:
+# https://docs.docker.com/desktop/install/mac-install/
+
+# Or use Homebrew:
+brew install --cask docker
+
+# Start Docker Desktop and verify:
+docker --version
+docker compose version
+```
+
+```powershell Windows
+# Install Docker Desktop from:
+# https://docs.docker.com/desktop/install/windows-install/
+
+# Or use Chocolatey:
+choco install docker-desktop
+
+# Verify installation:
+docker --version
+docker compose version
+```
+</CodeGroup>
+
+### Step 2: Prepare Configuration Files
+
+Create a new directory for Faculty Bot:
+
+```bash
+mkdir faculty-bot
+cd faculty-bot
+mkdir migrations images
+```
+
+### Step 3: Create Environment File
+
+Create a `.env` file:
+
+```bash .env
+DISCORD_TOKEN=your_discord_bot_token_here
+
+# Database configuration
+DATABASE_URL=postgres://faculty_manager:averysecurepasswordyes@database:5432/faculty_manager
+
+# Command prefix
+PREFIX=>
+
+# Email configuration
+SEND_FROM_ADDRESS=noreply@youruniversity.edu
+MAIL_USERNAME=your_email@youruniversity.edu
+MAIL_PASSWORD=your_email_password_or_app_password
+SMTP_SERVER=smtp.gmail.com
+SMTP_PORT=587
+
+# PostgreSQL credentials
+POSTGRES_USER=faculty_manager
+POSTGRES_PASSWORD=averysecurepasswordyes
+POSTGRES_DB=faculty_manager
+
+# Logging configuration
+RUST_LOG="info,sqlx=error,sqlx::query=error,sqlx::query_as=error"
+
+# Optional: InfluxDB metrics (leave empty if not using)
+INFLUX_TOKEN=
+```
+
+<Warning>
+  Replace `your_discord_bot_token_here` with your actual Discord bot token from the [Discord Developer Portal](https://discord.com/developers/applications).
+</Warning>
+
+### Step 4: Create Configuration File
+
+Create a `config.json` file with your Discord server IDs:
+
+```json config.json
+{
+  "prefix": ">",
+  "channels": {
+    "xp": "YOUR_XP_CHANNEL_ID",
+    "rules": "YOUR_RULES_CHANNEL_ID",
+    "news": "YOUR_NEWS_CHANNEL_ID",
+    "logs": "YOUR_LOGS_CHANNEL_ID",
+    "ads": "YOUR_ADS_CHANNEL_ID",
+    "createChannel": "🔊 New VoiceChannel",
+    "mealplan": "YOUR_MEALPLAN_CHANNEL_ID"
+  },
+  "colors": {
+    "blue": "#4200ff",
+    "lightblue": "#FFFFF",
+    "green": "#28823d",
+    "red": "#cf0a0a"
+  },
+  "roles": {
+    "staffrole": "YOUR_STAFF_ROLE_ID",
+    "semestermodrole": "YOUR_SEMESTER_MOD_ROLE_ID",
+    "verified": "YOUR_VERIFIED_ROLE_ID",
+    "mealplannotify": "YOUR_MEALPLAN_NOTIFY_ROLE_ID"
+  },
+  "general": {
+    "adstimeout": 2147483647,
+    "charsForLevel": 25,
+    "xpScalingFactor": 0.5
+  },
+  "mealplan": {
+    "postMealplan": false,
+    "url": "http://www.max-manager.de/daten-extern/augsburg/pdf/wochenplaene/hs-kempten/aktuell.pdf",
+    "check": 30,
+    "postOnDay": "Monday",
+    "postAtHour": "09:00:00",
+    "imgsettings": {
+      "density": 400,
+      "quality": 100,
+      "flatten": false,
+      "width": 768,
+      "height": 512
+    }
+  },
+  "rssSettings": {
+    "postRss": false,
+    "rssFeedData": {},
+    "rssCheckIntervalHours": 1,
+    "rssCheckAfterTimeHours": 8
+  },
+  "podcastSettings": {
+    "postPodcast": false,
+    "podcastCheckInterval": 1,
+    "podcastUrl": "",
+    "podcastChannel": ""
+  }
+}
+```
+
+<Info>
+  Enable Developer Mode in Discord (Settings → Advanced → Developer Mode) to copy channel and role IDs by right-clicking them.
+</Info>
+
+### Step 5: Download Database Schema
+
+Download the database initialization SQL file:
+
+```bash
+curl -o migrations/faculty_manager.sql https://raw.githubusercontent.com/rndrmu/FacultyManager/main/migrations/faculty_manager.sql
+```
+
+Or clone the entire repository:
+
+```bash
+git clone https://github.com/rndrmu/FacultyManager.git
+cp FacultyManager/migrations/faculty_manager.sql migrations/
+```
+
+### Step 6: Create Docker Compose File
+
+Create a `docker-compose.yml` file:
+
+```yaml docker-compose.yml
+version: "3"
+services:
+  bot:
+    container_name: faculty_manager
+    image: ghcr.io/rndrmu/facultymanager:latest
+    volumes:
+      - './config.json:/config.json:ro'
+      - './images:/images'
+      - './migrations:/migrations'
+    env_file:
+      - .env
+    depends_on:
+      - database
+    networks:
+      - bot
+    restart: unless-stopped
+
+  database:
+    container_name: faculty_manager_db
+    image: postgres:13
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - ./migrations/faculty_manager.sql:/docker-entrypoint-initdb.d/init.sql
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - bot
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+networks:
+  bot: {}
+```
+
+<Accordion title="Build from source instead of using pre-built image">
+  If you want to build the Docker image yourself, replace the `image` line with:
+  
+  ```yaml
+  build: .
+  ```
+  
+  And place the complete Faculty Bot source code in the same directory. Then run:
+  
+  ```bash
+  docker compose build
+  docker compose up -d
+  ```
+</Accordion>
+
+### Step 7: Launch Faculty Bot
+
+Start the bot using Docker Compose:
+
+```bash
+docker compose up -d
+```
+
+Monitor the logs to verify successful startup:
+
+```bash
+docker compose logs -f bot
+```
+
+Expected output:
+```
+Loaded .env file
+Starting up
+Mealplan will be posted on Monday at 09:00:00
+Starting email task
+Successfully registered Application Commands globally
+```
+
+<Check>
+  Your Faculty Bot should now be online in Discord!
+</Check>
+
+### Docker Management Commands
+
+```bash
+# Stop the bot
+docker compose down
+
+# Restart services
+docker compose restart
+
+# View logs
+docker compose logs -f bot
+
+# Update to latest version
+docker compose pull
+docker compose up -d
+
+# Access database directly
+docker compose exec database psql -U faculty_manager -d faculty_manager
+
+# Backup database
+docker compose exec database pg_dump -U faculty_manager faculty_manager > backup.sql
+
+# Remove all containers and volumes (DESTRUCTIVE)
+docker compose down -v
+```
+
+---
+
+## Method 2: Automated Scripts
+
+Use the provided launch scripts for a semi-automated installation with process management.
+
+### Linux Installation
+
+<Steps>
+  <Step title="Clone the Repository">
+    ```bash
+    git clone https://github.com/rndrmu/FacultyManager.git
+    cd FacultyManager
+    ```
+  </Step>
+
+  <Step title="Install Rust Toolchain">
+    ```bash
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+    source $HOME/.cargo/env
+    rustc --version
+    ```
+  </Step>
+
+  <Step title="Install PostgreSQL">
+    <CodeGroup>
+    ```bash Ubuntu/Debian
+    sudo apt-get update
+    sudo apt-get install postgresql postgresql-contrib
+    sudo systemctl start postgresql
+    sudo systemctl enable postgresql
+    ```
+
+    ```bash Arch Linux
+    sudo pacman -S postgresql
+    sudo systemctl start postgresql
+    sudo systemctl enable postgresql
+    ```
+
+    ```bash Fedora/RHEL
+    sudo dnf install postgresql-server postgresql-contrib
+    sudo postgresql-setup --initdb
+    sudo systemctl start postgresql
+    sudo systemctl enable postgresql
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Initialize Database">
+    ```bash
+    # Create database user and database
+    sudo -u postgres psql << EOF
+    CREATE USER faculty_manager WITH PASSWORD 'averysecurepasswordyes';
+    CREATE DATABASE faculty_manager OWNER faculty_manager;
+    \q
+    EOF
+
+    # Initialize schema
+    psql -U faculty_manager -d faculty_manager -f migrations/faculty_manager.sql
+    ```
+  </Step>
+
+  <Step title="Configure Environment">
+    Create a `.env` file (see Docker method for template) and `config.json`:
+    
+    ```bash
+    cp .env.example .env
+    nano .env  # Edit with your credentials
+    nano config.json  # Add your Discord IDs
+    ```
+  </Step>
+
+  <Step title="Build the Bot">
+    ```bash
+    cargo build --release
+    ```
+    
+    <Warning>
+      Rust compilation can take 10-30 minutes and use significant CPU and RAM. This is normal due to Rust's compile-time safety checks.
+    </Warning>
+  </Step>
+
+  <Step title="Launch with Process Manager">
+    Choose your init system:
+
+    <Tabs>
+      <Tab title="systemd">
+        ```bash
+        # Install service
+        sudo cp faculty_manager.service /etc/systemd/system/
+        sudo systemctl daemon-reload
+        sudo systemctl enable faculty_manager
+        sudo systemctl start faculty_manager
+
+        # Check status
+        sudo systemctl status faculty_manager
+
+        # View logs
+        sudo journalctl -u faculty_manager -f
+        ```
+
+        Or use the launch script:
+        ```bash
+        ./launch_bot.sh systemd
+        ```
+      </Tab>
+
+      <Tab title="OpenRC">
+        ```bash
+        # Install service
+        sudo cp faculty_manager.service /etc/init.d/faculty-manager
+        sudo rc-update add faculty-manager
+        sudo rc-service faculty-manager start
+
+        # Check status
+        sudo rc-service faculty-manager status
+        ```
+
+        Or use the launch script:
+        ```bash
+        ./launch_bot.sh openrc
+        ```
+      </Tab>
+
+      <Tab title="Docker">
+        Use the script to pull and run the pre-built Docker image:
+        ```bash
+        ./launch_bot.sh docker
+        ```
+
+        This will:
+        1. Remove old containers
+        2. Pull latest image from GitHub Container Registry
+        3. Start database container
+        4. Start bot container
+      </Tab>
+    </Tabs>
+  </Step>
+</Steps>
+
+### Windows Installation
+
+<Steps>
+  <Step title="Install Prerequisites">
+    Download and install:
+    - [Git for Windows](https://git-scm.com/download/win)
+    - [Rust for Windows](https://rustup.rs/)
+    - [PostgreSQL for Windows](https://www.postgresql.org/download/windows/)
+  </Step>
+
+  <Step title="Clone Repository">
+    Open PowerShell:
+    ```powershell
+    git clone https://github.com/rndrmu/FacultyManager.git
+    cd FacultyManager
+    ```
+  </Step>
+
+  <Step title="Initialize Database">
+    Open SQL Shell (psql) and run:
+    ```sql
+    CREATE USER faculty_manager WITH PASSWORD 'averysecurepasswordyes';
+    CREATE DATABASE faculty_manager OWNER faculty_manager;
+    \c faculty_manager
+    \i C:/path/to/FacultyManager/migrations/faculty_manager.sql
+    ```
+  </Step>
+
+  <Step title="Configure Files">
+    Create `.env` and edit `config.json` with your Discord IDs (see Docker method for templates).
+  </Step>
+
+  <Step title="Build and Run">
+    Option 1: Use the PowerShell script
+    ```powershell
+    .\launch_windows.ps1
+    ```
+
+    Option 2: Manual build and run
+    ```powershell
+    cargo build --release
+    .\target\release\faculty_manager.exe
+    ```
+  </Step>
+
+  <Step title="Run as Windows Service (Optional)">
+    Use [NSSM](https://nssm.cc/) to run as a service:
+    ```powershell
+    # Install NSSM
+    choco install nssm
+
+    # Create service
+    nssm install FacultyBot "C:\path\to\FacultyManager\target\release\faculty_manager.exe"
+    nssm set FacultyBot AppDirectory "C:\path\to\FacultyManager"
+    nssm start FacultyBot
+    ```
+  </Step>
+</Steps>
+
+---
+
+## Method 3: Manual Installation
+
+For advanced users who want full control over the installation process.
+
+### Step 1: Install Rust Toolchain
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
+
+Select the **stable** toolchain when prompted.
+
+Verify installation:
+```bash
+rustc --version
+cargo --version
+```
+
+### Step 2: Install System Dependencies
+
+<CodeGroup>
+```bash Ubuntu/Debian
+sudo apt-get update
+sudo apt-get install -y \
+    postgresql-13 \
+    imagemagick \
+    graphicsmagick \
+    ghostscript \
+    pkg-config \
+    libssl-dev \
+    cmake \
+    git
+```
+
+```bash Arch Linux
+sudo pacman -S postgresql imagemagick graphicsmagick ghostscript openssl cmake git
+```
+
+```bash macOS
+brew install postgresql@13 imagemagick graphicsmagick ghostscript openssl cmake
+```
+</CodeGroup>
+
+### Step 3: Clone and Build
+
+```bash
+# Clone repository
+git clone https://github.com/rndrmu/FacultyManager.git
+cd FacultyManager
+
+# Build release binary
+cargo build --release
+```
+
+The compiled binary will be at `target/release/faculty_manager`.
+
+<Info>
+  First-time compilation typically takes 15-30 minutes depending on your system. Rust performs extensive compile-time checks for memory safety and correctness.
+</Info>
+
+### Step 4: Set Up PostgreSQL
+
+```bash
+# Start PostgreSQL
+sudo systemctl start postgresql
+
+# Create user and database
+sudo -u postgres psql << EOF
+CREATE USER faculty_manager WITH PASSWORD 'your_secure_password';
+CREATE DATABASE faculty_manager OWNER faculty_manager;
+GRANT ALL PRIVILEGES ON DATABASE faculty_manager TO faculty_manager;
+\q
+EOF
+
+# Initialize database schema
+psql -U faculty_manager -d faculty_manager -f migrations/faculty_manager.sql
+```
+
+### Step 5: Configure Environment
+
+Create `.env` file:
+
+```bash
+DISCORD_TOKEN=your_discord_token
+DATABASE_URL=postgres://faculty_manager:your_secure_password@localhost:5432/faculty_manager
+PREFIX=>
+SEND_FROM_ADDRESS=noreply@youruniversity.edu
+MAIL_USERNAME=your_email
+MAIL_PASSWORD=your_password
+SMTP_SERVER=smtp.gmail.com
+SMTP_PORT=587
+RUST_LOG="info,sqlx=error,sqlx::query=error,sqlx::query_as=error"
+```
+
+Edit `config.json` with your Discord server IDs (see Docker method for full template).
+
+### Step 6: Run Faculty Bot
+
+```bash
+# Direct execution
+./target/release/faculty_manager
+
+# Or with nohup for background execution
+nohup ./target/release/faculty_manager > bot.log 2>&1 &
+```
+
+### Step 7: Set Up Process Manager
+
+<Tabs>
+  <Tab title="systemd">
+    Edit `faculty_manager.service` with your paths:
+
+    ```ini faculty_manager.service
+    [Unit]
+    Description=Faculty Manager Discord Bot
+    After=network.target postgresql.service
+
+    [Service]
+    Type=simple
+    User=YOUR_USERNAME
+    WorkingDirectory=/path/to/FacultyManager
+    ExecStart=/path/to/FacultyManager/target/release/faculty_manager
+    Restart=always
+    RestartSec=10
+    Environment="RUST_LOG=info,sqlx=error"
+
+    [Install]
+    WantedBy=multi-user.target
+    ```
+
+    Install and start:
+    ```bash
+    sudo cp faculty_manager.service /etc/systemd/system/
+    sudo systemctl daemon-reload
+    sudo systemctl enable faculty_manager
+    sudo systemctl start faculty_manager
+    ```
+  </Tab>
+
+  <Tab title="PM2">
+    Install PM2:
+    ```bash
+    npm install -g pm2
+    ```
+
+    Create `ecosystem.config.js`:
+    ```javascript
+    module.exports = {
+      apps: [{
+        name: 'faculty-bot',
+        script: './target/release/faculty_manager',
+        cwd: '/path/to/FacultyManager',
+        instances: 1,
+        autorestart: true,
+        watch: false,
+        max_memory_restart: '1G',
+        env: {
+          RUST_LOG: 'info,sqlx=error'
+        }
+      }]
+    };
+    ```
+
+    Start with PM2:
+    ```bash
+    pm2 start ecosystem.config.js
+    pm2 save
+    pm2 startup
+    ```
+  </Tab>
+
+  <Tab title="screen">
+    Simple screen session (not recommended for production):
+    ```bash
+    screen -S faculty-bot
+    ./target/release/faculty_manager
+    # Press Ctrl+A then D to detach
+
+    # Reattach with:
+    screen -r faculty-bot
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## Post-Installation Steps
+
+After installation with any method:
+
+### 1. Register Slash Commands
+
+In your Discord server, run:
+```
+>register
+```
+
+<Note>
+  You need the **Manage Server** permission to run this command. It registers all slash commands globally.
+</Note>
+
+### 2. Configure ImageMagick (For Meal Plans)
+
+If using meal plan functionality, disable PDF restrictions:
+
+```bash
+# Linux
+sudo mv /etc/ImageMagick-6/policy.xml /etc/ImageMagick-6/policy.xml.off
+
+# Or edit the file and comment out PDF restrictions
+sudo nano /etc/ImageMagick-6/policy.xml
+# Comment out the line: <policy domain="coder" rights="none" pattern="PDF" />
+```
+
+### 3. Test Verification System
+
+Test the email verification:
+```
+/verify init email:test@stud.hs-kempten.de
+```
+
+Check bot logs for email sending status.
+
+### 4. Configure Channel Permissions
+
+Set up channel permissions so only users with the `verified` role can access certain channels:
+
+1. Go to channel settings → Permissions
+2. Deny `@everyone` from viewing the channel
+3. Allow `@verified` role to view and send messages
+
+---
+
+## Updating Faculty Bot
+
+<Tabs>
+  <Tab title="Docker">
+    ```bash
+    docker compose pull
+    docker compose up -d
+    ```
+  </Tab>
+
+  <Tab title="Manual/Scripts">
+    ```bash
+    cd FacultyManager
+    git pull origin main
+    cargo build --release
+    sudo systemctl restart faculty_manager
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Compilation Errors">
+    Common Rust compilation issues:
+
+    **Error: `failed to run custom build command for openssl-sys`**
+    ```bash
+    # Install OpenSSL development libraries
+    sudo apt-get install libssl-dev pkg-config
+    ```
+
+    **Error: `linker 'cc' not found`**
+    ```bash
+    # Install build essentials
+    sudo apt-get install build-essential
+    ```
+
+    **Error: `failed to run custom build command for sqlx-macros`**
+    ```bash
+    # Ensure DATABASE_URL is set during compilation
+    export DATABASE_URL=postgres://faculty_manager:password@localhost/faculty_manager
+    cargo clean
+    cargo build --release
+    ```
+  </Accordion>
+
+  <Accordion title="Database Connection Issues">
+    **Error: `connection refused`**
+    
+    Check PostgreSQL is running:
+    ```bash
+    sudo systemctl status postgresql
+    sudo systemctl start postgresql
+    ```
+
+    **Error: `authentication failed`**
+    
+    Update PostgreSQL authentication:
+    ```bash
+    sudo nano /etc/postgresql/13/main/pg_hba.conf
+    # Change 'peer' to 'md5' for local connections
+    # Restart PostgreSQL
+    sudo systemctl restart postgresql
+    ```
+
+    **Test database connection:**
+    ```bash
+    psql -U faculty_manager -d faculty_manager -h localhost
+    ```
+  </Accordion>
+
+  <Accordion title="Permission Errors">
+    **Bot can't assign roles:**
+    
+    Ensure the bot's role is above the roles it needs to assign in the Discord role hierarchy.
+
+    **Bot can't send messages in channels:**
+    
+    Check channel permissions and ensure the bot has:
+    - View Channel
+    - Send Messages
+    - Embed Links
+    - Attach Files
+  </Accordion>
+
+  <Accordion title="Email Sending Failures">
+    Enable debug logging:
+    ```bash
+    RUST_LOG="debug" ./target/release/faculty_manager
+    ```
+
+    Common issues:
+    - Gmail: Enable "Less secure app access" or use App Passwords
+    - Port blocked: Ensure port 587 (or 465) isn't blocked by firewall
+    - Invalid credentials: Verify MAIL_USERNAME and MAIL_PASSWORD
+
+    Test SMTP connection:
+    ```bash
+    telnet smtp.gmail.com 587
+    ```
+  </Accordion>
+
+  <Accordion title="High Memory Usage">
+    Faculty Bot uses approximately 50-150 MB of RAM normally.
+
+    If memory usage is high:
+    1. Check for memory leaks in logs
+    2. Restart the bot
+    3. Reduce database connection pool size in source code
+    4. Disable unnecessary features (meal plans, RSS, podcasts)
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Security Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Environment Variables" icon="lock">
+    - Never commit `.env` files
+    - Use strong database passwords
+    - Rotate credentials regularly
+    - Use app passwords for email
+  </Card>
+
+  <Card title="File Permissions" icon="shield">
+    ```bash
+    chmod 600 .env
+    chmod 640 config.json
+    chown botuser:botuser .env config.json
+    ```
+  </Card>
+
+  <Card title="Network Security" icon="network-wired">
+    - Run database on localhost only
+    - Use firewall rules
+    - Don't expose PostgreSQL port externally
+    - Use TLS for SMTP
+  </Card>
+
+  <Card title="Updates" icon="arrows-rotate">
+    - Keep Rust toolchain updated
+    - Update dependencies regularly
+    - Monitor security advisories
+    - Update Docker images weekly
+  </Card>
+</CardGroup>
+
+---
+
+## Next Steps
+
+<CardGroup cols={3}>
+  <Card title="Quickstart Guide" icon="rocket" href="/quickstart">
+    Quick setup guide for Docker deployment
+  </Card>
+  <Card title="Configuration" icon="gear" href="/configuration/config-file">
+    Configure meal plans, RSS feeds, and features
+  </Card>
+  <Card title="Commands" icon="terminal" href="/commands/user/verify">
+    Learn all available bot commands
+  </Card>
+  <Card title="Development" icon="code" href="/development/setup">
+    Contribute to Faculty Bot
+  </Card>
+  <Card title="Deployment" icon="server" href="/deployment/docker">
+    Deploy to production
+  </Card>
+  <Card title="Web Interface" icon="browser" href="/web/introduction">
+    Web dashboard and API
+  </Card>
+</CardGroup>
+
+---
+
+## Getting Help
+
+If you encounter issues:
+
+1. Check the [GitHub Issues](https://github.com/rndrmu/FacultyManager/issues)
+2. Review bot logs for error messages
+3. Join the Discord community (if available)
+4. Open a new issue with:
+   - Installation method used
+   - Operating system and version
+   - Complete error messages
+   - Relevant log output
+
+<Info>
+  Faculty Bot is open source and actively maintained. Contributions and feedback are welcome!
+</Info>

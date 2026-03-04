@@ -1,0 +1,134 @@
+---
+title: Web Interface Overview
+description: Learn about the Faculty Bot web interface built with Rocket framework
+---
+
+The Faculty Bot includes a comprehensive web interface built using the [Rocket](https://rocket.rs/) web framework for Rust. This interface provides authentication, user management, and administrative capabilities through a browser-based UI.
+
+## Architecture
+
+The web interface runs alongside the Discord bot in the same application using Tokio's async runtime:
+
+```rust src/main.rs
+tokio::select! {
+    _ = start_bot() => {},
+    _ = rocket_result.launch() => {},
+    _ = ctrl_z => {
+        println!("Shutting down");
+    }
+}
+```
+
+## Rocket Setup
+
+The Rocket server is configured with routes, API endpoints, and template rendering:
+
+```rust src/main.rs
+let rocket_result = rocket::build()
+    .mount("/", 
+        routes![web::index, web::verify, web::reverify, web::admin, 
+                web::login, web::logout, web::switch_account, web::setup]
+    )
+    .mount("/api", routes![
+        web::api::send_mail, web::api::check_code, 
+        web::api::discord_auth, web::api::discord_callback
+    ])
+    .register("/", catchers![web::unauthorized, web::not_found])
+    .attach(Template::fairing());
+```
+
+## Key Components
+
+### Template Rendering
+
+The web interface uses **Handlebars** templates through the `rocket_dyn_templates` crate:
+
+```rust src/web/mod.rs
+use rocket_dyn_templates::Template;
+
+#[get("/")]
+pub async fn index(jar: &CookieJar<'_>) -> Template {
+    let is_logged_in = is_logged_in(jar).await;
+    let is_admin = User::user_has_role(
+        jar.get("token").map(|cookie| cookie.value()).unwrap_or_default(), 
+        Roles::Admin
+    );
+    
+    let ctx = HomeContext {
+        is_logged_in,
+        is_admin,
+    };
+    
+    Template::render("wip", &ctx)
+}
+```
+
+### Cookie-Based Sessions
+
+Authentication is managed through HTTP-only cookies containing JWT tokens:
+
+- Tokens are stored in the `token` cookie
+- Cookies are marked as `secure` and `http_only` for security
+- Token validation happens on every protected route
+
+## Available Routes
+
+### Public Routes
+
+| Route | Description |
+|-------|-------------|
+| `GET /` | Home page - shows login status |
+| `GET /login` | Login page |
+| `GET /setup` | Initial setup page |
+
+### Protected Routes (Require Authentication)
+
+| Route | Description | Required Role |
+|-------|-------------|---------------|
+| `GET /verify` | Email verification page | User |
+| `GET /reverify` | Re-verification page | User |
+| `GET /switch-account` | Switch between accounts | User |
+| `GET /admin` | Admin dashboard | Admin |
+| `GET /logout` | Logout (clears token) | User |
+
+### API Routes
+
+| Route | Description |
+|-------|-------------|
+| `POST /api/verify/sendMail` | Send verification email |
+| `POST /api/verify/checkCode` | Verify email code |
+| `GET /api/auth/discord` | Initiate Discord OAuth |
+| `GET /api/auth/discord/callback` | Discord OAuth callback |
+
+## Error Handlers
+
+Custom error pages are provided for common HTTP errors:
+
+```rust src/web/mod.rs
+#[catch(404)]
+pub fn not_found(_req: &Request) -> Template {
+    Template::render("404", &{})
+}
+
+#[catch(401)]
+pub fn unauthorized(_req: &Request) -> Template {
+    Template::render("401", &{})
+}
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Authentication" icon="lock" href="/web/authentication">
+    Learn about JWT tokens, roles, and request guards
+  </Card>
+  <Card title="Verify Page" icon="envelope" href="/web/verify-page">
+    Understand email verification flow
+  </Card>
+  <Card title="Admin Dashboard" icon="gauge" href="/web/admin-dashboard">
+    Explore admin capabilities
+  </Card>
+  <Card title="API Reference" icon="code" href="/web/api/send-mail">
+    View API endpoint documentation
+  </Card>
+</CardGroup>

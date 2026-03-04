@@ -1,0 +1,271 @@
+---
+title: Send Verification Email
+description: POST /api/verify/sendMail - Send verification code to student email
+---
+
+Sends a verification code to the provided student email address. This is the first step in the email verification process.
+
+## Endpoint
+
+```http
+POST /api/verify/sendMail
+Content-Type: application/json
+```
+
+## Implementation
+
+```rust src/web/api/mod.rs
+#[post("/verify/sendMail", format = "application/json", data = "<email>")]
+pub fn send_mail(email: Json<Email>) -> Json<Response<String>> {
+    println!("Email: {}", email.email);
+
+    // Check if email is already in use
+    let user = true; // Database check would go here
+    if user {
+        return Json(Response {
+            data: "ERR_USER_EXISTS".to_string(),
+            status: 400,
+            message: "E-Mail Adresse wird bereits verwendet, möchtest du stattdessen deinen Account wechseln?".to_string(),
+        });
+    }
+
+    let email_regex = regex::Regex::new(r"^[a-zA-Z0-9_.+-]+@stud.hs-kempten.de$").unwrap();
+    // Check if the email is valid
+    if !email_regex.is_match(&email.email) {
+        return Json(Response {
+            data: "FAILTHIS".to_string(),
+            status: 400,
+            message: "Ungültige E-Mail Adresse".to_string(),
+        });
+    }
+
+    Json(Response {
+        data: "SUCCESS".to_string(),
+        status: 200,
+        message: "E-Mail wurde erfolgreich versendet".to_string(),
+    })
+}
+```
+
+## Request
+
+### Request Body
+
+<ParamField body="email" type="string" required>
+  Student email address to verify. Must match the pattern `username@stud.hs-kempten.de`.
+</ParamField>
+
+### Example Request
+
+```json
+{
+  "email": "max.mueller@stud.hs-kempten.de"
+}
+```
+
+### Request Structure
+
+```rust src/web/structs.rs
+#[derive(Deserialize)]
+pub struct Email {
+    pub email: String,
+}
+```
+
+## Response
+
+### Response Body
+
+<ResponseField name="data" type="string">
+  Response data - either "SUCCESS", "ERR_USER_EXISTS", or "FAILTHIS"
+</ResponseField>
+
+<ResponseField name="status" type="number">
+  HTTP status code (200 for success, 400 for errors)
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Human-readable message in German
+</ResponseField>
+
+### Response Structure
+
+```rust src/web/structs.rs
+#[derive(Serialize)]
+pub struct Response<T> {
+    pub data: T,
+    pub status: u16,
+    pub message: String,
+}
+```
+
+## Response Examples
+
+### Success (200)
+
+```json
+{
+  "data": "SUCCESS",
+  "status": 200,
+  "message": "E-Mail wurde erfolgreich versendet"
+}
+```
+
+The verification email has been sent successfully.
+
+### Error: Email Already Exists (400)
+
+```json
+{
+  "data": "ERR_USER_EXISTS",
+  "status": 400,
+  "message": "E-Mail Adresse wird bereits verwendet, möchtest du stattdessen deinen Account wechseln?"
+}
+```
+
+The email is already registered to another user.
+
+### Error: Invalid Email Format (400)
+
+```json
+{
+  "data": "FAILTHIS",
+  "status": 400,
+  "message": "Ungültige E-Mail Adresse"
+}
+```
+
+The email doesn't match the required format.
+
+## Email Validation
+
+The endpoint validates emails using a regex pattern:
+
+```rust
+let email_regex = regex::Regex::new(r"^[a-zA-Z0-9_.+-]+@stud.hs-kempten.de$").unwrap();
+```
+
+### Valid Email Requirements
+
+<CardGroup cols={2}>
+  <Card title="Domain" icon="at">
+    Must end with `@stud.hs-kempten.de`
+  </Card>
+  <Card title="Username" icon="user">
+    Alphanumeric with `.`, `_`, `+`, `-` allowed
+  </Card>
+</CardGroup>
+
+### Valid Examples
+
+- `john.doe@stud.hs-kempten.de`
+- `max_mueller@stud.hs-kempten.de`
+- `test+user@stud.hs-kempten.de`
+- `student123@stud.hs-kempten.de`
+
+### Invalid Examples
+
+- `student@gmail.com` - Wrong domain
+- `professor@hs-kempten.de` - Missing "stud" subdomain
+- `user@stud.hs-kempten.com` - Wrong TLD
+- `@stud.hs-kempten.de` - Missing username
+
+## Error Codes
+
+| Code | Status | Meaning |
+|------|--------|----------|
+| `SUCCESS` | 200 | Email sent successfully |
+| `ERR_USER_EXISTS` | 400 | Email already registered |
+| `FAILTHIS` | 400 | Invalid email format |
+
+## Database Integration
+
+<Note>
+The current implementation has a placeholder for database checks. In production, this should query the database:
+
+```rust
+// Pseudocode for production implementation
+let user = sqlx::query_as::<sqlx::Postgres, VerifiedUsers>(
+    "SELECT * FROM verified_users WHERE user_email = $1"
+)
+.bind(&email.email)
+.fetch_optional(pool)
+.await
+.map_err(Error::Database)?;
+```
+</Note>
+
+## Usage Example
+
+### JavaScript/Fetch
+
+```javascript
+const verifyEmail = async (email) => {
+  const response = await fetch('/api/verify/sendMail', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ email }),
+  });
+  
+  const result = await response.json();
+  
+  if (result.status === 200) {
+    console.log('Verification email sent!');
+    // Show code input form
+  } else {
+    console.error(result.message);
+    // Show error to user
+  }
+};
+
+verifyEmail('student@stud.hs-kempten.de');
+```
+
+### cURL
+
+```bash
+curl -X POST https://your-domain.com/api/verify/sendMail \
+  -H "Content-Type: application/json" \
+  -d '{"email": "max.mueller@stud.hs-kempten.de"}'
+```
+
+## Security Considerations
+
+<Warning>
+**Rate Limiting**: This endpoint should implement rate limiting to prevent:
+- Email bombing attacks
+- Resource exhaustion
+- Spam verification attempts
+
+Consider limiting to 3 attempts per IP per hour.
+</Warning>
+
+### Best Practices
+
+- Log all verification attempts
+- Implement CAPTCHA for suspicious activity
+- Expire verification codes after 15 minutes
+- Use HTTPS to protect email addresses in transit
+- Sanitize email input before database queries
+
+## Next Steps
+
+After successfully sending the email:
+
+1. User receives verification code in their email
+2. User enters code on the verification page
+3. Frontend calls [`POST /api/verify/checkCode`](/web/api/check-code)
+4. User gains verified status
+
+## Related Endpoints
+
+<CardGroup cols={2}>
+  <Card title="Check Code" icon="check" href="/web/api/check-code">
+    Verify the email code sent to the user
+  </Card>
+  <Card title="Verify Page" icon="envelope" href="/web/verify-page">
+    Email verification page documentation
+  </Card>
+</CardGroup>
